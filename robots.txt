@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fuysaal.github.io/sitemap.xml
+Sitemap: https://fatihuysal.com/sitemap.xml

@@ -220,13 +220,19 @@ button.btn { font-family: inherit; border: 0; cursor: pointer; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 960px) {
-  .nav ul, .nav .lang { display: none; }
+  .nav ul { display: none; }
+  .nav { order: 1; margin-left: auto; }
+  .nav .lang { font-size: 12.5px; }
+  .nav .lang a, .nav .lang [aria-current] { display: inline-block; padding: 10px 2px; }
   .menu-btn {
+    order: 2; margin-left: 18px;
     display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 999px;
     background: transparent; color: var(--text); font: 500 14px var(--sans); cursor: pointer;
   }
-  .menu-open { overflow: hidden; }
-  .menu-open .nav { position: fixed; inset: 76px 0 0 0; z-index: 49; flex-direction: column; align-items: flex-start; gap: 36px; padding: 36px var(--gutter); background: var(--bg); }
+  html:has(body.menu-open), .menu-open { overflow: hidden; }
+  /* backdrop-filter makes the header the containing block for fixed children, so drop it while the menu is open */
+  .menu-open .site-header { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .menu-open .nav { position: fixed; inset: 76px 0 0 0; z-index: 49; margin: 0; flex-direction: column; align-items: flex-start; gap: 36px; padding: 36px var(--gutter); background: var(--bg); overflow-y: auto; }
   .menu-open .nav ul { display: flex; flex-direction: column; gap: 22px; }
   .menu-open .nav ul a { font-size: 30px; font-weight: 600; color: var(--text); letter-spacing: -.035em; }
   .menu-open .nav ul a::after { display: none; }

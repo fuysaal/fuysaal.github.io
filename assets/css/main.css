@@ -92,13 +92,11 @@ ul, ol, dl, dd { margin: 0; padding: 0; list-style: none; }
 .btn--ghost:hover { border-color: var(--text-2); }
 
 /* ---------- hero ---------- */
-.hero__grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 64px; align-items: center; padding-top: 112px; padding-bottom: 96px; }
+.hero__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; align-items: center; padding-top: 112px; padding-bottom: 96px; }
 .hero h1 { margin-top: 30px; font-size: clamp(3rem, 6.4vw, 5.6rem); line-height: .98; letter-spacing: -.048em; }
 .hero h1 em { font-style: normal; color: var(--accent); }
 .hero__sub { margin-top: 28px; max-width: 44ch; font-size: clamp(1.1rem, 1.6vw, 1.28rem); line-height: 1.5; color: var(--text-2); }
 .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
-.hero__photo { justify-self: end; width: clamp(220px, 24vw, 300px); aspect-ratio: 1; margin: 0; border-radius: 50%; padding: 8px; border: 1px solid var(--line-2); }
-.hero__photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .hero__links { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 28px; font-size: 14.5px; color: var(--text-2); }
 .hero__links a { border-bottom: 1px solid var(--line-2); padding-bottom: 2px; transition: color .25s, border-color .25s; }
 .hero__links a:hover { color: var(--text); border-color: var(--text); }
@@ -209,8 +207,6 @@ button.btn { font-family: inherit; border: 0; cursor: pointer; }
 .js [data-reveal].is-in { opacity: 1; transform: none; }
 .js .hero [data-reveal] { transform: translateY(32px); filter: blur(6px); transition: opacity 1.2s var(--ease), transform 1.2s var(--ease), filter 1.2s var(--ease); transition-delay: var(--d, 0s); }
 .js .hero [data-reveal].is-in { transform: none; filter: none; }
-.js .hero__photo[data-reveal] { transform: scale(.94); filter: blur(8px); transition-duration: 1.4s; }
-.js .hero__photo[data-reveal].is-in { transform: none; filter: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -239,7 +235,6 @@ button.btn { font-family: inherit; border: 0; cursor: pointer; }
   .menu-open .nav .lang { display: block; font-size: 13px; }
 
   .hero__grid { grid-template-columns: 1fr; padding-top: 48px; padding-bottom: 64px; gap: 0; }
-  .hero__photo { order: -1; justify-self: start; width: 132px; padding: 5px; margin-bottom: 36px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat:nth-child(3) { padding-left: 0; border-left: 0; }
   .stat:nth-child(n+3) { border-top: 1px solid var(--line); }

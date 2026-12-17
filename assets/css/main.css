@@ -203,6 +203,36 @@ button.btn { font-family: inherit; border: 0; cursor: pointer; }
 .site-footer a { transition: color .25s; }
 .site-footer a:hover { color: var(--text); }
 
+/* ---------- article ---------- */
+.nav--post > a { font-size: 14.5px; color: var(--text-2); transition: color .25s; }
+.nav--post > a:hover { color: var(--text); }
+.post { padding: 80px 0 112px; }
+.post .wrap { max-width: calc(760px + var(--gutter) * 2); }
+.post__head h1 { margin-top: 24px; font-size: clamp(2rem, 4.6vw, 3.1rem); line-height: 1.06; letter-spacing: -.038em; }
+.post__sub { margin-top: 20px; color: var(--text-2); font-size: clamp(1.08rem, 1.5vw, 1.2rem); line-height: 1.5; }
+.post__meta { margin-top: 24px; }
+.post__body { margin-top: 48px; padding-top: 44px; border-top: 1px solid var(--line); }
+.post__body > :first-child { margin-top: 0; }
+.post__body h2 { margin: 56px 0 16px; font-size: 1.6rem; line-height: 1.2; letter-spacing: -.03em; }
+.post__body h3 { margin: 36px 0 12px; font-size: 1.2rem; letter-spacing: -.02em; }
+.post__body p, .post__body li { color: var(--text-2); font-size: 17.5px; line-height: 1.7; }
+.post__body p + p { margin-top: 18px; }
+.post__body ul, .post__body ol { display: grid; gap: 10px; margin: 18px 0; padding-left: 1.3em; }
+.post__body ul { list-style: disc; }
+.post__body ol { list-style: decimal; }
+.post__body li::marker { color: var(--muted); }
+.post__body strong { color: var(--text); font-weight: 600; }
+.post__body a { color: var(--text); border-bottom: 1px solid var(--line-2); transition: color .25s, border-color .25s; }
+.post__body a:hover { color: var(--accent); border-color: var(--accent); }
+.post__body code { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-2); color: var(--text); font-family: var(--mono); font-size: .84em; overflow-wrap: anywhere; }
+.post__body pre { margin: 24px 0; padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2); overflow-x: auto; color: var(--text); font: 13px/1.6 var(--mono); }
+.post__body pre code { padding: 0; border: 0; background: none; font-size: inherit; overflow-wrap: normal; }
+.post__body figure { margin: 32px 0; }
+.post__body img { border: 1px solid var(--line); border-radius: 6px; }
+.post__body figcaption { margin-top: 10px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.post__body blockquote { margin: 24px 0; padding-left: 20px; border-left: 2px solid var(--accent); }
+.post__foot { margin-top: 64px; padding-top: 8px; border-top: 1px solid var(--line); }
+
 /* ---------- motion ---------- */
 .js [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity 1s var(--ease), transform 1s var(--ease); transition-delay: var(--d, 0s); }
 .js [data-reveal].is-in { opacity: 1; transform: none; }

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purple Team Simulations with SentinelOne and Wazuh | Fatih UYSAL</title>
+<meta name="description" content="Purple team tests on a SentinelOne and Wazuh integration in a lab: a custom SSH brute force detection rule, detection of linpeas.sh and an unknown-hash file caught by static analysis.">
+<meta name="author" content="Fatih UYSAL">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="canonical" href="https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/">
+<link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/purple-team-sentinelone-wazuh/">
+<link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/">
+<link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fatih UYSAL">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:url" content="https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/">
+<meta property="og:title" content="Purple Team Simulations with SentinelOne and Wazuh">
+<meta property="og:description" content="Purple team tests on a SentinelOne and Wazuh integration in a lab: a custom SSH brute force detection rule, detection of linpeas.sh and an unknown-hash file caught by static analysis.">
+<meta property="og:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-04-24">
+<meta property="article:author" content="https://fatihuysal.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Purple Team Simulations with SentinelOne and Wazuh">
+<meta name="twitter:description" content="Purple team tests on a SentinelOne and Wazuh integration in a lab: a custom SSH brute force detection rule, detection of linpeas.sh and an unknown-hash file caught by static analysis.">
+<meta name="twitter:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/main.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Purple Team Simulations with SentinelOne and Wazuh",
+  "description": "Purple team tests on a SentinelOne and Wazuh integration in a lab: a custom SSH brute force detection rule, detection of linpeas.sh and an unknown-hash file caught by static analysis.",
+  "inLanguage": "en",
+  "datePublished": "2026-04-24",
+  "dateModified": "2026-12-17",
+  "url": "https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/",
+  "mainEntityOfPage": "https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/",
+  "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
+  "author": {
+    "@type": "Person",
+    "@id": "https://fatihuysal.com/#person",
+    "name": "Fatih UYSAL",
+    "url": "https://fatihuysal.com/"
+  },
+  "isPartOf": {
+    "@id": "https://fatihuysal.com/#website"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#icerik">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/en/"><b>Fatih UYSAL</b></a>
+    <nav class="nav nav--post" aria-label="Main menu">
+      <a href="/en/#writing">← All writing</a>
+      <div class="lang"><a href="/yazilar/purple-team-sentinelone-wazuh/" hreflang="tr" lang="tr">TR</a> / <span aria-current="page">EN</span></div>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik" class="post">
+  <article class="wrap">
+    <header class="post__head">
+      <p class="label eyebrow">Purple Team</p>
+      <h1>Purple Team Simulations with SentinelOne and Wazuh</h1>
+      <p class="post__sub">Linux and Windows scenarios to examine the EDR's response and how events appear in the SIEM.</p>
+      <p class="post__meta label"><time datetime="2026-04-24">24 April 2026</time> · 4 min read</p>
+    </header>
+    <div class="post__body">
+      <p>Deploying a security product does not give you visibility on its own. The clearest way to learn what the default settings catch, and where they stay silent, is to test the product with controlled attack scenarios.</p>
+      <p>In this post I describe purple team tests I ran in my own lab on a SentinelOne (EDR) and Wazuh (SIEM) integration. I ran scenarios on an Ubuntu server and a Windows 10 machine; the goal was to look at both the EDR's response and how the events appear on the SIEM side. I covered the integration setup in <a href="/en/writing/wazuh-sentinelone-api-integration/">a separate post</a>.</p>
+      <h2>1. Linux: SSH brute force visibility</h2>
+      <p>The first scenario targeted an Ubuntu server running the SentinelOne agent, with events flowing into Wazuh through the API. I noticed a gap: SSH brute force attempts showed up in the system logs but did not raise an alert with the default settings.</p>
+      <h3>Custom detection rule</h3>
+      <p>To close the gap I wrote a custom detection rule in SentinelOne called <strong>SSH Brute Force Attempt Detection</strong>. Its alerts also reached the Wazuh dashboard through the API integration.</p>
+      <figure><img src="/assets/img/yazilar/purple-team/02.webp" width="992" height="961" alt="SSH Brute Force Attempt Detection rule in SentinelOne" loading="lazy" decoding="async"><figcaption>SSH Brute Force Attempt Detection rule</figcaption></figure>
+      <h3>Scenario and EDR response</h3>
+      <p>With the rule in place, I ran an SSH brute force attempt against the server and gained access. I then downloaded the open-source <code>linpeas.sh</code> script, used to look for privilege escalation paths, from a simple HTTP server on the attacker machine to the target with <code>wget</code>. SentinelOne's response:</p>
+      <ul><li><strong>Detection on write:</strong> as soon as <code>linpeas.sh</code> was written to disk, the static AI engine classified it as malicious.</li><li><strong>Mitigation:</strong> the file was quarantined and my open SSH session was terminated.</li></ul>
+      <figure><img src="/assets/img/yazilar/purple-team/03.webp" width="1024" height="440" alt="SentinelOne classifies linpeas.sh as malicious" loading="lazy" decoding="async"><figcaption>linpeas.sh classified as malicious</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/purple-team/04.webp" width="1024" height="462" alt="SentinelOne mitigation record" loading="lazy" decoding="async"><figcaption>Mitigation and session termination</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/purple-team/05.webp" width="1024" height="459" alt="Terminal output on the attacker and target machines" loading="lazy" decoding="async"><figcaption>Terminal output of the download (wget) and the SSH session closing</figcaption></figure>
+      <p>I followed the event flow in both consoles:</p>
+      <figure><img src="/assets/img/yazilar/purple-team/06.webp" width="1024" height="498" alt="Alerts from the SSH brute force rule in SentinelOne" loading="lazy" decoding="async"><figcaption>Alerts from the custom rule in SentinelOne</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/purple-team/07.webp" width="1024" height="443" alt="Mitigation logs in Wazuh" loading="lazy" decoding="async"><figcaption>Mitigation logs for <code>linpeas.sh</code> and <code>wget</code> in Wazuh</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/purple-team/08.webp" width="1024" height="474" alt="Verifying the events in SentinelOne" loading="lazy" decoding="async"><figcaption>Verifying the events in SentinelOne</figcaption></figure>
+      <p>With these records I built a timeline of the incident: the brute force attempts, the successful login, the script download and the EDR response all appeared in one flow.</p>
+      <h2>2. Windows: a test file with an unknown signature</h2>
+      <p>In the second scenario I tested the EDR's non-signature detection on a Windows 10 machine with a test file I prepared myself (<code>back.exe</code>), which was not in any known hash database.</p>
+      <h3>Detection</h3>
+      <p>I downloaded the file on the target with <code>firefox.exe</code>. As soon as it landed in the Downloads folder, the SentinelOne agent stepped in with a <strong>Threat Mitigated</strong> alert; the file was quarantined before it could run.</p>
+      <figure><img src="/assets/img/yazilar/purple-team/09.webp" width="1024" height="333" alt="SentinelOne Threat Mitigated alert on Windows" loading="lazy" decoding="async"><figcaption>Alert raised as soon as <code>back.exe</code> was downloaded</figcaption></figure>
+      <h3>Why was it caught?</h3>
+      <p>With no hash match, I used SentinelOne's Threat Details view to see why the file was blocked. Indicators flagged by the static AI engine:</p>
+      <ul><li><strong>Abnormal Section Names:</strong> non-standard section names in the PE structure.</li><li><strong>RWX Sections:</strong> sections that are both writable and executable, a common indicator in malware.</li><li><strong>Memory Allocation:</strong> suspicious memory allocation behaviour.</li></ul>
+      <figure><img src="/assets/img/yazilar/purple-team/10.webp" width="1024" height="828" alt="SentinelOne Threat Details view" loading="lazy" decoding="async"><figcaption>Threat Details: RWX sections and abnormal structure findings</figcaption></figure>
+      <p>In Deep Visibility I could see that the download came from the <code>firefox.exe</code> process, along with the connection target and the process tree. The same event reached Wazuh as an alert through the API.</p>
+      <figure><img src="/assets/img/yazilar/purple-team/11.webp" width="1024" height="554" alt="SentinelOne Deep Visibility process tree" loading="lazy" decoding="async"><figcaption>Deep Visibility: connection and process tree starting from <code>firefox.exe</code></figcaption></figure>
+      <figure><img src="/assets/img/yazilar/purple-team/12.webp" width="1024" height="418" alt="back.exe alert in Wazuh" loading="lazy" decoding="async"><figcaption>Alert for <code>back.exe</code> in Wazuh</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/purple-team/13.webp" width="1024" height="410" alt="Detailed analysis of back.exe in SentinelOne" loading="lazy" decoding="async"><figcaption>Detailed analysis of <code>back.exe</code></figcaption></figure>
+      <h2>Takeaways</h2>
+      <ul><li><strong>Defaults are not enough:</strong> the SSH brute force attempts were in the logs but raised no alert until I wrote a custom rule.</li><li><strong>Integration adds visibility:</strong> the EDR responds on the endpoint while the SIEM shows the event alongside other logs on one timeline.</li><li><strong>Non-signature detection works:</strong> a file with an unknown hash was caught through structural indicators.</li></ul>
+      <p>These tests were run in a lab with one EDR and one SIEM; results may differ with other configurations. As a next step I plan to extend the scenarios along MITRE ATT&amp;CK techniques.</p>
+    </div>
+    <footer class="post__foot">
+      <a class="more" href="/en/#writing">← All writing</a>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Fatih UYSAL</span>
+    <nav aria-label="Profiles">
+      <a href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn</a>
+      <a href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

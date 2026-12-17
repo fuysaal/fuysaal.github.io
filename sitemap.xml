@@ -2,16 +2,58 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://fatihuysal.com/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/"/>
   </url>
   <url>
     <loc>https://fatihuysal.com/en/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/yazilar/purple-team-sentinelone-wazuh/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/purple-team-sentinelone-wazuh/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/purple-team-sentinelone-wazuh/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/purple-team-sentinelone-wazuh/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/yazilar/wazuh-sentinelone-api-entegrasyonu/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/wazuh-sentinelone-api-entegrasyonu/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/wazuh-sentinelone-api-entegrasyonu/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/yazilar/uptime-kuma-checkmate/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/uptime-kuma-checkmate/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/uptime-kuma-checkmate/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/uptime-kuma-checkmate/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/en/writing/uptime-kuma-checkmate/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/uptime-kuma-checkmate/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/uptime-kuma-checkmate/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/uptime-kuma-checkmate/"/>
   </url>
 </urlset>

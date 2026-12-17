@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wazuh Kurulumu ve SentinelOne API Entegrasyonu | Fatih UYSAL</title>
+<meta name="description" content="Lab ortamında Wazuh kurulumu ve SentinelOne olaylarının ajan kurmadan, Python betiği ve API üzerinden Wazuh&#x27;a aktarılması: ossec.conf, özel kurallar ve EICAR testi.">
+<meta name="author" content="Fatih UYSAL">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="canonical" href="https://fatihuysal.com/yazilar/wazuh-sentinelone-api-entegrasyonu/">
+<link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/wazuh-sentinelone-api-entegrasyonu/">
+<link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/">
+<link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fatih UYSAL">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://fatihuysal.com/yazilar/wazuh-sentinelone-api-entegrasyonu/">
+<meta property="og:title" content="Wazuh Kurulumu ve SentinelOne API Entegrasyonu">
+<meta property="og:description" content="Lab ortamında Wazuh kurulumu ve SentinelOne olaylarının ajan kurmadan, Python betiği ve API üzerinden Wazuh&#x27;a aktarılması: ossec.conf, özel kurallar ve EICAR testi.">
+<meta property="og:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-04-10">
+<meta property="article:author" content="https://fatihuysal.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wazuh Kurulumu ve SentinelOne API Entegrasyonu">
+<meta name="twitter:description" content="Lab ortamında Wazuh kurulumu ve SentinelOne olaylarının ajan kurmadan, Python betiği ve API üzerinden Wazuh&#x27;a aktarılması: ossec.conf, özel kurallar ve EICAR testi.">
+<meta name="twitter:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/main.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Wazuh Kurulumu ve SentinelOne API Entegrasyonu",
+  "description": "Lab ortamında Wazuh kurulumu ve SentinelOne olaylarının ajan kurmadan, Python betiği ve API üzerinden Wazuh'a aktarılması: ossec.conf, özel kurallar ve EICAR testi.",
+  "inLanguage": "tr",
+  "datePublished": "2026-04-10",
+  "dateModified": "2026-12-17",
+  "url": "https://fatihuysal.com/yazilar/wazuh-sentinelone-api-entegrasyonu/",
+  "mainEntityOfPage": "https://fatihuysal.com/yazilar/wazuh-sentinelone-api-entegrasyonu/",
+  "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
+  "author": {
+    "@type": "Person",
+    "@id": "https://fatihuysal.com/#person",
+    "name": "Fatih UYSAL",
+    "url": "https://fatihuysal.com/"
+  },
+  "isPartOf": {
+    "@id": "https://fatihuysal.com/#website"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><b>Fatih UYSAL</b></a>
+    <nav class="nav nav--post" aria-label="Ana menü">
+      <a href="/#yazilar">← Tüm yazılar</a>
+      <div class="lang"><span aria-current="page">TR</span> / <a href="/en/writing/wazuh-sentinelone-api-integration/" hreflang="en" lang="en">EN</a></div>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik" class="post">
+  <article class="wrap">
+    <header class="post__head">
+      <p class="label eyebrow">SIEM · EDR</p>
+      <h1>Wazuh Kurulumu ve SentinelOne API Entegrasyonu</h1>
+      <p class="post__sub">Ajansız veri toplama, Python entegrasyon betiği ve özel Wazuh kurallarıyla EDR ve SIEM verisini tek panelde toplamak.</p>
+      <p class="post__meta label"><time datetime="2026-04-10">10 Nisan 2026</time> · 3 dk okuma</p>
+    </header>
+    <div class="post__body">
+      <p>Güvenlik olaylarını farklı panellerden takip etmek yerine hepsini tek bir SIEM'de toplamak, analizi hızlandırır. Bu yazıda kendi lab ortamımda Wazuh'u kurup SentinelOne verilerini, uç noktalara ikinci bir ajan kurmadan, API üzerinden Wazuh'a nasıl aktardığımı anlatıyorum.</p>
+      <h2>1. Wazuh kurulumu</h2>
+      <p>Wazuh; log toplama, dosya bütünlüğü izleme, zafiyet tespiti ve aktif yanıt özellikleri olan açık kaynak bir platform. Resmi dokümantasyonu izleyerek Ubuntu 24.04 LTS üzerine dört bileşen halinde kurdum:</p>
+      <ul><li><strong>Wazuh Indexer:</strong> Gelen veriyi depolayan ve indeksleyen arama motoru (OpenSearch tabanlı). Aramaların ve dashboard grafiklerinin hızlı çalışmasını sağlar.</li><li><strong>Wazuh Server:</strong> Ajanlardan ya da API'lerden gelen veriyi decoder'larla ayrıştırır, kurallarla eşleştirir ve gerektiğinde alarm üretir. Ajan yönetimi de buradan yapılır.</li><li><strong>Filebeat:</strong> Server'ın ürettiği alarmları TLS üzerinden Indexer'a taşır. Filebeat olmadan analiz edilen veri dashboard'a ulaşmaz.</li><li><strong>Wazuh Dashboard:</strong> Alarmların filtrelendiği, verinin görselleştirildiği web arayüzü.</li></ul>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/02.webp" width="1024" height="502" alt="Wazuh Dashboard" loading="lazy" decoding="async"><figcaption>Wazuh Dashboard</figcaption></figure>
+      <h2>2. SentinelOne API entegrasyonu</h2>
+      <p>Amacım uç noktalara ek yük bindirmeden veriyi almaktı. SentinelOne yüklü makinelere ikinci bir ajan kurmak yerine doğrudan SentinelOne Management Console API'si ile konuşmayı seçtim.</p>
+      <h3>API yetkilendirme</h3>
+      <p>SentinelOne konsolunda <strong>Settings &gt; Users &gt; Service Users</strong> yolundan yalnız okuma yetkili (Viewer) bir servis kullanıcısı oluşturup API token aldım.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/03.webp" width="1024" height="505" alt="SentinelOne konsolunda servis kullanıcısı oluşturma ekranı" loading="lazy" decoding="async"><figcaption>Servis kullanıcısı ve API token</figcaption></figure>
+      <h3>Python betiği: sentinel_one.py</h3>
+      <p>Wazuh sunucusuna, her dakika SentinelOne API'sine yeni olay olup olmadığını soran bir Python betiği koydum. Betik:</p>
+      <ul><li><strong>Kimlik doğrulama:</strong> API token ile SentinelOne'a bağlanır.</li><li><strong>Durum takibi:</strong> Log dosyasındaki son zaman damgasına bakarak aynı olayın iki kez çekilmesini önler.</li><li><strong>JSON çıktı:</strong> Çektiği olayları JSON olarak <code>/var/log/sentinelone.json</code> dosyasına yazar.</li></ul>
+      <h2>3. Wazuh yapılandırması: ossec.conf ve kurallar</h2>
+      <h3>ossec.conf</h3>
+      <p>Veriyi sunucuya indirmek yetmez; Wazuh'a bu dosyayı okumasını da söylemek gerekir. <code>ossec.conf</code> dosyasına şu blokları ekledim:</p>
+      <pre><code>&lt;wodle name=&quot;command&quot;&gt;
+  &lt;disabled&gt;no&lt;/disabled&gt;
+  &lt;command&gt;/var/ossec/framework/python/bin/python3 /var/ossec/integrations/sentinel_one.py&lt;/command&gt;
+  &lt;interval&gt;1m&lt;/interval&gt;
+  &lt;run_on_start&gt;yes&lt;/run_on_start&gt;
+&lt;/wodle&gt;
+
+&lt;localfile&gt;
+  &lt;log_format&gt;json&lt;/log_format&gt;
+  &lt;location&gt;/var/log/sentinelone.json&lt;/location&gt;
+&lt;/localfile&gt;</code></pre>
+      <p><code>wodle command</code> bloğu betiği 60 saniyede bir çalıştırır. <code>localfile</code> bloğu ise Wazuh'un JSON dosyasını sürekli izlemesini ve yeni satırları geldiği anda analiz etmesini sağlar.</p>
+      <h3>Özel kurallar: sentinelone.xml</h3>
+      <p>İlk başta Wazuh bu logları tanımadığı için olaylar genel kural olan 1002 ile düşüyordu. Bunun için 100600 serisinde kurallar yazdım. Her kural SentinelOne'ın gönderdiği bir alana bakıyor: <code>agentMitigationMode</code>, <code>mitigationStatus</code>, <code>activeThreats</code> ve <code>rebootRequired</code>.</p>
+      <pre><code>&lt;!-- Rules for SentinelOne via API --&gt;
+&lt;group name=&quot;sentinelone_API&quot;&gt;
+  &lt;rule id=&quot;100600&quot; level=&quot;3&quot;&gt;
+    &lt;decoded_as&gt;json&lt;/decoded_as&gt;
+    &lt;location&gt;/var/log/sentinelone.json&lt;/location&gt;
+    &lt;description&gt;Logs from SentinelOne.&lt;/description&gt;
+  &lt;/rule&gt;
+
+  &lt;!-- Active threat --&gt;
+  &lt;rule id=&quot;100601&quot; level=&quot;10&quot;&gt;
+    &lt;if_sid&gt;100600&lt;/if_sid&gt;
+    &lt;field name=&quot;agentDetectionInfo.agentMitigationMode&quot;&gt;detect&lt;/field&gt;
+    &lt;description&gt;SentinelOne: New active threat $(threatInfo.threatName) detected on $(agentRealtimeInfo.agentComputerName).&lt;/description&gt;
+  &lt;/rule&gt;
+
+  &lt;!-- Threat successfully mitigated --&gt;
+  &lt;rule id=&quot;100602&quot; level=&quot;5&quot;&gt;
+    &lt;if_sid&gt;100600&lt;/if_sid&gt;
+    &lt;field name=&quot;threatInfo.mitigationStatus&quot;&gt;mitigated&lt;/field&gt;
+    &lt;description&gt;SentinelOne: Threat $(threatInfo.threatName) successfully mitigated on $(agentRealtimeInfo.agentComputerName).&lt;/description&gt;
+  &lt;/rule&gt;
+
+  &lt;!-- Multiple active threats (4 or more) --&gt;
+  &lt;rule id=&quot;100603&quot; level=&quot;12&quot; ignore=&quot;120&quot;&gt;
+    &lt;if_sid&gt;100600&lt;/if_sid&gt;
+    &lt;field name=&quot;agentRealtimeInfo.activeThreats&quot; type=&quot;pcre2&quot;&gt;^([4-9]|[1-9]\d+)$&lt;/field&gt;
+    &lt;description&gt;SentinelOne: Multiple active threats detected on $(agentRealtimeInfo.agentComputerName).&lt;/description&gt;
+  &lt;/rule&gt;
+
+  &lt;!-- Reboot required --&gt;
+  &lt;rule id=&quot;100604&quot; level=&quot;7&quot;&gt;
+    &lt;if_sid&gt;100600&lt;/if_sid&gt;
+    &lt;field name=&quot;agentRealtimeInfo.rebootRequired&quot;&gt;true&lt;/field&gt;
+    &lt;description&gt;SentinelOne: System reboot required on $(agentRealtimeInfo.agentComputerName) to complete actions.&lt;/description&gt;
+  &lt;/rule&gt;
+&lt;/group&gt;</code></pre>
+      <p>Not: Wazuh'un varsayılan regex motoru (OS_Regex) <code>[4-9]</code> gibi karakter sınıflarını ve <code>{2,}</code> gibi tekrar ifadelerini desteklemez. 100603 kuralında bu yüzden <code>type=&quot;pcre2&quot;</code> kullanılır.</p>
+      <h2>4. Test</h2>
+      <p>Kurulumu doğrulamak için klasik EICAR testini yaptım:</p>
+      <ul><li>Bir uç noktada EICAR test dosyasını indirdim: <code>curl &quot;https://secure.eicar.org/eicar.com.txt&quot; -o eicar</code></li><li>SentinelOne dosyayı saniyeler içinde tespit etti.</li><li>Wazuh'taki Python betiği bir sonraki döngüde olayı API'den çekti.</li><li>Wazuh kural motoru olayı işledi ve dashboard'da <strong>100601</strong> (aktif tehdit) alarmı göründü.</li></ul>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/04.webp" width="1024" height="241" alt="Wazuh&#x27;ta SentinelOne kaynaklı alarmlar" loading="lazy" decoding="async"><figcaption>SentinelOne olaylarının Wazuh'taki görünümü</figcaption></figure>
+      <p>Bu entegrasyonla EDR'ın uç noktadaki görünürlüğü ile SIEM'in merkezi analizini tek panelde birleştirmiş oldum. Uç noktalara ek ajan kurmadan, SentinelOne olaylarını Wazuh'taki diğer loglarla birlikte inceleyebiliyorum.</p>
+      <h3>Kaynaklar</h3>
+      <p><a href="https://documentation.wazuh.com/" target="_blank" rel="noopener">Wazuh dokümantasyonu</a> · <a href="https://www.sentinelone.com/" target="_blank" rel="noopener">SentinelOne</a></p>
+    </div>
+    <footer class="post__foot">
+      <a class="more" href="/#yazilar">← Tüm yazılar</a>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Fatih UYSAL</span>
+    <nav aria-label="Profiller">
+      <a href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn</a>
+      <a href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

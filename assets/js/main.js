@@ -86,4 +86,57 @@
       });
     });
   }
+
+  /* ---------- lightbox for the open source screenshot ---------- */
+  const shots = document.querySelectorAll(".oss__shot img");
+  if (shots.length) {
+    const en = document.documentElement.lang === "en";
+    let box = null, lastFocus = null;
+    const close = () => {
+      if (!box) return;
+      const b = box;
+      box = null;
+      b.classList.remove("is-open");
+      document.documentElement.classList.remove("lb-open");
+      setTimeout(() => b.remove(), reduce ? 0 : 350);
+      if (lastFocus) lastFocus.focus({ preventScroll: true });
+    };
+    const open = (img) => {
+      lastFocus = img;
+      box = document.createElement("div");
+      box.className = "lb";
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-modal", "true");
+      box.setAttribute("aria-label", img.alt || (en ? "Image" : "Görsel"));
+      const fig = document.createElement("figure");
+      const big = document.createElement("img");
+      big.src = img.src;
+      big.alt = img.alt;
+      fig.append(big);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lb__close";
+      btn.textContent = en ? "Close ✕" : "Kapat ✕";
+      box.append(fig, btn);
+      box.addEventListener("click", close);
+      document.body.append(box);
+      document.documentElement.classList.add("lb-open");
+      requestAnimationFrame(() => requestAnimationFrame(() => box && box.classList.add("is-open")));
+      btn.focus({ preventScroll: true });
+    };
+    shots.forEach((img) => {
+      img.tabIndex = 0;
+      img.setAttribute("role", "button");
+      img.setAttribute("aria-label", (en ? "Enlarge image: " : "Görseli büyüt: ") + img.alt);
+      img.addEventListener("click", () => open(img));
+      img.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(img); }
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!box) return;
+      if (e.key === "Escape") close();
+      if (e.key === "Tab") { e.preventDefault(); box.querySelector(".lb__close").focus(); }
+    });
+  }
 })();

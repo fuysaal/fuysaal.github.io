@@ -428,6 +428,7 @@ a.stat:hover span .arr { transform: translate(2px, -2px); color: var(--text); }
 .js .post__body .fx { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
 .js .post__body .fx.is-in { opacity: 1; transform: none; }
 .post__body h2 { position: relative; }
+.oss__shot img { cursor: zoom-in; }
 .post__body figure img { cursor: zoom-in; transition: transform .5s var(--ease), border-color .3s, box-shadow .5s var(--ease); }
 .post__body figure img:hover { transform: translateY(-3px); border-color: var(--line-2); box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .9); }
 .post__body pre { transition: border-color .3s; }

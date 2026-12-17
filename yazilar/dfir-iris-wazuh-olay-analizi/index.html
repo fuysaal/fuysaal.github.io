@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "Lab ortamında port taraması, dizin taraması, FTP/SSH parola denemeleri ve SQL injection denemelerinin Wazuh ve DFIR-IRIS üzerinden izlenmesi ve analizi.",
   "inLanguage": "tr",
   "datePublished": "2025-05-23",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/",
   "mainEntityOfPage": "https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,38 +84,38 @@
       <p class="label eyebrow">DFIR</p>
       <h1>DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi</h1>
       <p class="post__sub">Tek bir kaynaktan gelen keşif, parola denemesi ve web saldırısı adımlarını uyarılardan yeniden kurmak.</p>
-      <p class="post__meta label"><time datetime="2025-05-23">23 Mayıs 2025</time> · 3 dk okuma</p>
+      <p class="post__meta label">4 dk okuma</p>
     </header>
     <div class="post__body">
-      <p>Bu yazı, lab ortamında kurguladığım çok aşamalı bir saldırı denemesinin Wazuh ve DFIR-IRIS üzerinden nasıl izlendiğini anlatıyor. Saldırgan makineden sırasıyla port taraması, dizin taraması, FTP/SSH parola denemeleri ve SQL injection denemeleri yaptım; ardından oluşan uyarıları Wazuh'ta ve IRIS'te bir analist gözüyle inceledim.</p>
+      <p>Bir SIEM'de tek tek uyarılara bakmak kolaydır. Zor olan, aynı kaynaktan gelen dağınık uyarıları birleştirip saldırganın ne yapmaya çalıştığını sırasıyla anlatabilmek. Bu çalışmada kendi lab ortamımda çok aşamalı bir saldırı denemesi kurguladım, ardından oluşan uyarıları Wazuh ve DFIR-IRIS üzerinden analiz ettim.</p>
       <h2>Lab ortamı</h2>
-      <ul><li><b>Wazuh sunucusu:</b> Wazuh'un resmi OVA imajı (Amazon Linux 2023 tabanlı). Log toplama, kural eşleştirme ve uyarı üretimi.</li><li><b>Ubuntu 22.04 ajanı (192.168.0.28):</b> Apache üzerinde DVWA, ayrıca FTP ve SSH servisleri. Wazuh ajanı ve Suricata kurulu.</li><li><b>DFIR-IRIS:</b> Ayrı bir Ubuntu 22.04 makinede. Wazuh uyarılarını alıp vaka/uyarı yönetimi için kullandım.</li><li><b>Saldırgan:</b> Kali Linux (192.168.0.47).</li></ul>
-      <p>Kullanılan araçlar: port ve servis keşfi için Nmap, web dizinleri için dirsearch, FTP/SSH için bir parola deneme aracı, SQL injection için hem elle girilen payload hem de sqlmap.</p>
+      <ul><li><b>Wazuh sunucusu:</b> Wazuh'un resmi OVA imajı, Amazon Linux 2023 tabanlı. Log toplama, kural eşleştirme ve uyarı üretimi burada yapılıyor.</li><li><b>Ubuntu 22.04 ajanı, 192.168.0.28:</b> Apache üzerinde DVWA, ayrıca FTP ve SSH servisleri çalışıyor. Wazuh ajanı ve Suricata kurulu.</li><li><b>DFIR-IRIS:</b> Ayrı bir Ubuntu 22.04 makinede. Wazuh uyarılarını alıyor, uyarı ve vaka yönetimi için kullanıyorum.</li><li><b>Saldırgan:</b> Kali Linux, 192.168.0.47.</li></ul>
+      <p>Saldırı tarafında port ve servis keşfi için Nmap, FTP ve SSH için bir parola deneme aracı, web dizinleri için dirsearch, SQL injection için de önce elle yazdığım bir payload, ardından sqlmap kullandım.</p>
       <h2>Saldırı adımları ve oluşan uyarılar</h2>
       <h3>1. Port taraması</h3>
-      <p>Nmap taraması FTP, SSH ve HTTP portlarını açık gösterdi. Suricata, Nmap'in betik motorunun kullandığı User-Agent'ı ve SSH taramasını yakaladı; Wazuh bunları 86601 kuralıyla (Suricata uyarısı) gösterdi.</p>
+      <p>Her şey Nmap ile başladı. Tarama FTP, SSH ve HTTP portlarının açık olduğunu gösterdi. Suricata, Nmap'in betik motorunun gönderdiği User-Agent değerini ve SSH taramasını tanıdı. Wazuh bu Suricata uyarılarını 86601 numaralı kural altında gösterdi. Aynı zaman aralığında web sunucusu tarafında da hata kodları görünüyordu.</p>
       <figure><img src="/assets/img/yazilar/dfir-iris/01.webp" width="877" height="542" alt="Wazuh&#x27;ta Suricata Nmap Scripting Engine ve web sunucusu 400 uyarıları" loading="lazy" decoding="async"><figcaption>Suricata'nın Nmap uyarıları ve aynı anda oluşan web sunucusu hata kodları.</figcaption></figure>
-      <h3>2. Dizin taraması</h3>
-      <p>dirsearch kısa sürede çok sayıda istek gönderdiği için Apache loglarında art arda 400 yanıtları oluştu (31101). Suricata da gizli dosya isteklerini (ör. <code>.env</code>, <code>sftp.json</code>) ayrıca işaretledi.</p>
-      <figure><img src="/assets/img/yazilar/dfir-iris/02.webp" width="839" height="420" alt="Web server 400 error code ve Suricata gizli dosya isteği uyarıları" loading="lazy" decoding="async"><figcaption>Dizin taramasında 400 kodları ve Suricata'nın gizli dosya uyarıları.</figcaption></figure>
-      <h3>3. FTP ve SSH parola denemeleri</h3>
-      <p>SSH denemeleri <code>sshd: authentication failed</code> (5760) olarak, FTP denemeleri Suricata'nın "ET SCAN Potential FTP Brute-Force attempt" imzasıyla göründü. Denemelerle oturum açılamadı.</p>
+      <h3>2. FTP ve SSH parola denemeleri</h3>
+      <p>Açık servisleri öğrendikten sonra FTP ve SSH'ye parola denemeleri yaptım. SSH tarafı Wazuh'ta <code>sshd: authentication failed</code> olarak, yani 5760 numaralı kuralla göründü. FTP denemelerini ise ağ tarafında Suricata'nın "ET SCAN Potential FTP Brute-Force attempt" imzası yakaladı. Hiçbir denemeyle oturum açılamadı.</p>
       <figure><img src="/assets/img/yazilar/dfir-iris/03.webp" width="401" height="406" alt="sshd authentication failed uyarıları, kural 5760" loading="lazy" decoding="async"><figcaption>SSH parola denemeleri.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/dfir-iris/04.webp" width="745" height="98" alt="Suricata FTP brute-force uyarıları" loading="lazy" decoding="async"><figcaption>FTP parola denemeleri Suricata tarafında.</figcaption></figure>
+      <h3>3. Dizin taraması</h3>
+      <p>Ardından dirsearch ile web sunucusundaki dizinleri taradım. Araç kısa sürede çok sayıda istek gönderdiği için Apache loglarında art arda 400 yanıtları oluştu ve Wazuh bunları 31101 numaralı kuralla işaretledi. Suricata da <code>.env</code> ve <code>sftp.json</code> gibi gizli dosyalara yapılan istekleri ayrıca yakaladı. Bu dosyalar gerçek bir sunucuda parola ya da anahtar barındırabildiği için saldırganların ilk baktığı yerlerdendir.</p>
+      <figure><img src="/assets/img/yazilar/dfir-iris/02.webp" width="839" height="420" alt="Web server 400 error code ve Suricata gizli dosya isteği uyarıları" loading="lazy" decoding="async"><figcaption>Dizin taramasında 400 kodları ve Suricata'nın gizli dosya uyarıları.</figcaption></figure>
       <h3>4. SQL injection denemeleri</h3>
-      <p>DVWA'nın SQLi sayfasına önce elle <code>&#x27; or 1=1-- -</code> gönderdim, ardından sqlmap çalıştırdım. Wazuh tek istek için 31164 (SQL injection attempt), aynı kaynaktan gelen çok sayıda deneme için 31152 (seviye 10) üretti. Bu uyarılar IRIS'e de düştü.</p>
+      <p>Son adımda DVWA'nın SQLi sayfasına önce elle <code>&#x27; or 1=1-- -</code> gönderdim, sonra sqlmap çalıştırdım. Wazuh tek istek için 31164 numaralı "SQL injection attempt" uyarısını, aynı kaynaktan gelen çok sayıda deneme için de seviye 10'daki 31152 uyarısını üretti. Bu uyarılar IRIS'e de düştü ve orada kuralı, MITRE eşlemesini ve tam log satırını tek ekranda görebildim.</p>
       <figure><img src="/assets/img/yazilar/dfir-iris/05.webp" width="1030" height="395" alt="DFIR-IRIS&#x27;te SQL injection attempt uyarısı, kural 31164" loading="lazy" decoding="async"><figcaption>IRIS'te tek SQLi denemesi: kural, MITRE eşlemesi ve tam log.</figcaption></figure>
-      <figure><img src="/assets/img/yazilar/dfir-iris/06.webp" width="960" height="595" alt="DFIR-IRIS&#x27;te multiple SQL injection attempts uyarısı ve genel bilgiler" loading="lazy" decoding="async"><figcaption>Aynı kaynak IP'den çoklu SQLi denemesi (31152) ve uyarının Wazuh kaynağı.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/dfir-iris/06.webp" width="960" height="595" alt="DFIR-IRIS&#x27;te multiple SQL injection attempts uyarısı ve genel bilgiler" loading="lazy" decoding="async"><figcaption>Aynı kaynak IP'den çoklu SQLi denemesi, 31152, ve uyarının Wazuh kaynağı.</figcaption></figure>
       <h2>Analiz</h2>
-      <p>Tüm aktivite tek bir kaynaktan, 192.168.0.47'den geliyordu. Zaman sırası klasik bir keşif → erişim denemesi → web saldırısı akışını gösteriyor:</p>
+      <p>Uyarıları IRIS'te kaynak IP'ye göre sıraladığımda tablo netleşti: tüm aktivite tek bir adresten, 192.168.0.47'den geliyordu. Zaman sırası da klasik bir keşif, erişim denemesi ve web saldırısı akışını gösteriyordu:</p>
       <ol><li>Nmap ile port keşfi: FTP, SSH ve HTTP açık.</li><li>FTP ve SSH'ye parola denemeleri: oturum açılamadı.</li><li>dirsearch ile dizin taraması: uygulama dizinleri bulundu.</li><li>SQL injection denemeleri: Wazuh ve IRIS uyarı üretti.</li></ol>
-      <p>Bir düzeltme notu: İlk raporumda SQLi denemesini "başarısız" olarak yazmıştım. Loglara yeniden baktığımda elle gönderdiğim istek 200, sqlmap isteklerinin bir kısmı 302 dönmüş. 200 yanıtı isteğin işlendiğini gösterir; sorgunun veri döndürüp döndürmediği yalnızca bu loglardan anlaşılmaz. DVWA zaten bilerek zafiyetli bir uygulama olduğu için burada "tespit edildi" demek doğru, "engellendi" demek doğru değil. Ortamda engelleme yapan bir WAF ya da aktif yanıt yoktu.</p>
-      <h2>Müdahale (lab kapsamında)</h2>
-      <ul><li>Uyarıları IRIS'te tek bir kaynak IP altında ilişkilendirdim ve bir vaka olarak inceledim.</li><li>Lab olduğu için kaynak IP'yi engellemeyi ve vakayı kapatmayı elle yaptım; bu, gerçek bir ortamdaki müdahale sürecinin basitleştirilmiş bir provasıydı.</li><li>Hedef makinede yeni kullanıcı, beklenmeyen süreç ya da dosya değişikliğine dair bir uyarı görmedim.</li></ul>
+      <p>Burada bir düzeltme yapmam gerekiyor. İlk raporumda SQLi denemesini "başarısız" diye yazmıştım. Loglara yeniden baktığımda elle gönderdiğim isteğin 200, sqlmap isteklerinin bir kısmının 302 döndüğünü gördüm. 200 yanıtı yalnızca isteğin işlendiğini söyler. Sorgunun veri döndürüp döndürmediği bu loglardan anlaşılamaz. DVWA zaten bilerek zafiyetli bırakılmış bir uygulama ve ortamda engelleme yapan bir WAF ya da aktif yanıt yoktu. Bu yüzden doğru ifade "tespit edildi", "engellendi" değil.</p>
+      <h2>Lab kapsamında müdahale</h2>
+      <ul><li>Uyarıları IRIS'te tek bir kaynak IP altında ilişkilendirip bir vaka olarak inceledim.</li><li>Analizden sonra şüpheli IP adresini karantinaya aldım ve vakayı daha önceki benzer olaylarla birleştirerek kapattım.</li><li>Hedef makinede yeni kullanıcı, beklenmeyen süreç ya da dosya değişikliğine işaret eden bir uyarı görmedim.</li></ul>
       <h2>Öneriler</h2>
-      <ul><li>FTP ve SSH'de güçlü parola, mümkünse yalnızca anahtar ile giriş; FTP yerine SFTP.</li><li>Web uygulaması önünde WAF ve uygulama kodunda parametreli sorgular.</li><li>Aynı kaynaktan gelen tarama + parola denemesi + web saldırısı zinciri için korelasyon kuralı veya aktif yanıt.</li><li>IDS imzalarının ve Wazuh kurallarının güncel tutulması.</li></ul>
+      <ul><li>FTP ve SSH'de güçlü parola, mümkünse SSH'de yalnızca anahtarla giriş, FTP yerine SFTP.</li><li>Web uygulamasının önünde bir WAF ve uygulama kodunda parametreli sorgular.</li><li>Aynı kaynaktan gelen tarama, parola denemesi ve web saldırısı zinciri için bir korelasyon kuralı ya da aktif yanıt.</li><li>IDS imzalarının ve Wazuh kurallarının güncel tutulması.</li></ul>
       <h2>Kişisel değerlendirme</h2>
-      <p>Bu çalışmada aynı saldırgan aktivitesinin hem ağ (Suricata) hem host/uygulama logları (Wazuh) tarafında nasıl göründüğünü yan yana gördüm. En önemli ders, bir uyarının "saldırı denendi" ile "saldırı başarılı oldu" arasındaki farkını loglarla dikkatli ayırmak oldu.</p>
+      <p>Bu çalışmanın bana en çok kattığı şey, aynı saldırgan aktivitesini hem ağ tarafında Suricata'nın gözünden hem de host ve uygulama loglarında Wazuh'un gözünden yan yana görmek oldu. Asıl ders ise bir uyarının "saldırı denendi" mi yoksa "saldırı başarılı oldu" mu dediğini loglara dayanarak dikkatle ayırmaktı. İlk raporumdaki hata da tam olarak buradaydı.</p>
     </div>
     <footer class="post__foot">
       <a class="more" href="/#yazilar">← Tüm yazılar</a>

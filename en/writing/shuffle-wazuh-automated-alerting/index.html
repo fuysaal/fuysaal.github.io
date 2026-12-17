@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "Sending Wazuh alerts to Shuffle through a webhook in a lab, emailing them automatically and testing with XSS and SSH password-guessing scenarios.",
   "inLanguage": "en",
   "datePublished": "2025-06-24",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/",
   "mainEntityOfPage": "https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,14 +84,14 @@
       <p class="label eyebrow">SOAR</p>
       <h1>Automated Alert Notifications with Shuffle and Wazuh</h1>
       <p class="post__sub">Getting high-severity Wazuh alerts to an analyst by email through Shuffle and reviewing them in DFIR-IRIS.</p>
-      <p class="post__meta label"><time datetime="2025-06-24">24 June 2025</time> · 3 min read</p>
+      <p class="post__meta label">4 min read</p>
     </header>
     <div class="post__body">
-      <p>In this lab I built a simple flow that sends high-severity Wazuh alerts to Shuffle through a webhook and emails the analyst automatically. I then tested it end to end with an XSS and an SSH password-guessing scenario and reviewed the alerts in DFIR-IRIS.</p>
+      <p>A SIEM raising a high-severity alert does not mean anyone sees it. If nobody has the dashboard open, the alert just waits there. In this lab I built a simple flow to close that gap: Wazuh sends alerts of level 10 and above to Shuffle through a webhook, and Shuffle emails a summary to the analyst. I then tested the flow end to end with an XSS and an SSH password-guessing scenario and reviewed the alerts in DFIR-IRIS.</p>
       <h2>Components</h2>
-      <ul><li><b>Wazuh:</b> installed from the official ready-made image (Wazuh manager, indexer and dashboard). Wazuh agents on Ubuntu and Windows machines.</li><li><b>Shuffle:</b> on a separate VM with Docker, receiving Wazuh alerts through a webhook trigger.</li><li><b>DFIR-IRIS:</b> on the same machine as Shuffle, with Docker, for testing. Used for alert review and case management.</li><li><b>Kali Linux:</b> for the attack simulations.</li><li><b>Ubuntu:</b> the target, with SSH open and DVWA running.</li></ul>
-      <h2>Wazuh → Shuffle integration</h2>
-      <p>I created a webhook in Shuffle and added its URL as an integration block in <code>ossec.conf</code> on the Wazuh server. With <code>level</code> set to 10, only alerts of level 10 and above go to Shuffle. (The webhook ID is hidden in the screenshot.)</p>
+      <ul><li><b>Wazuh:</b> installed from the official ready-made image, with manager, indexer and dashboard together. Wazuh agents run on Ubuntu and Windows machines.</li><li><b>Shuffle:</b> runs with Docker on a separate VM and receives Wazuh alerts through a webhook trigger.</li><li><b>DFIR-IRIS:</b> on the same machine as Shuffle for testing, also with Docker. I use it for alert review and case management.</li><li><b>Kali Linux:</b> for the attack simulations.</li><li><b>Ubuntu:</b> the target, with SSH open and DVWA running.</li></ul>
+      <h2>From Wazuh to Shuffle</h2>
+      <p>The first step was creating a webhook in Shuffle, which gives you a URL for it. I added that URL to <code>ossec.conf</code> on the Wazuh server as an integration block and set <code>level</code> to 10, so only alerts of level 10 and above go to Shuffle. A lower threshold would fill the inbox with noise. The webhook ID behaves like a password, so I hid it in the screenshot.</p>
       <figure><img src="/assets/img/yazilar/shuffle/01.webp" width="634" height="135" alt="Shuffle integration block in ossec.conf, webhook ID hidden" loading="lazy" decoding="async"><figcaption>The Shuffle integration in ossec.conf.</figcaption></figure>
       <pre><code>&lt;integration&gt;
   &lt;name&gt;shuffle&lt;/name&gt;
@@ -97,27 +99,27 @@
   &lt;level&gt;10&lt;/level&gt;
   &lt;alert_format&gt;json&lt;/alert_format&gt;
 &lt;/integration&gt;</code></pre>
-      <p>In the workflow I picked fields from the incoming JSON: rule description, level, agent name, full log and timestamp.</p>
+      <p>Wazuh sends the alert as JSON. In the workflow I picked the fields an analyst needs at first glance: rule description, level, agent name, the full log line and the timestamp.</p>
       <figure><img src="/assets/img/yazilar/shuffle/02.webp" width="1400" height="119" alt="Wazuh alert in the Shuffle workflow output" loading="lazy" decoding="async"><figcaption>A Wazuh alert arriving in Shuffle.</figcaption></figure>
       <h2>Email notification</h2>
-      <p>I wrote a short Python step (<code>smtplib</code>) that puts the alert fields into an email template and sends it. The sender details in the screenshot are blank. Note: in a real setup SMTP credentials shouldn't be hardcoded; use an app password and Shuffle's secret/credential storage.</p>
+      <p>For the email step I wrote a short Python snippet using <code>smtplib</code>. It places the selected fields into a template and sends the message. The sender details in the screenshot are blank. One warning belongs here: in a real setup SMTP credentials should never be hardcoded. Use an app password and the fields Shuffle provides for storing credentials instead.</p>
       <figure><img src="/assets/img/yazilar/shuffle/03.webp" width="1400" height="610" alt="Python code that sends email inside Shuffle" loading="lazy" decoding="async"><figcaption>The Python code of the email step.</figcaption></figure>
-      <figure><img src="/assets/img/yazilar/shuffle/04.webp" width="721" height="313" alt="Shuffle workflow: Webhook, Received Wazuh and Mail Sender steps" loading="lazy" decoding="async"><figcaption>The final flow: webhook → parse alert → email.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/04.webp" width="721" height="313" alt="Shuffle workflow: Webhook, Received Wazuh and Mail Sender steps" loading="lazy" decoding="async"><figcaption>The final flow: webhook, alert parsing and email.</figcaption></figure>
       <h2>Scenario 1: XSS</h2>
-      <p>I sent a request containing a script to DVWA's reflected XSS page. Wazuh raised 31106 ("A web attack returned code 200") and Suricata alerted on a script tag in the URI.</p>
+      <p>In the first test I sent a request containing a script to DVWA's reflected XSS page. Wazuh raised rule 31106, "A web attack returned code 200", and Suricata raised its own alert on the network side because it saw a script tag in the URI.</p>
       <figure><img src="/assets/img/yazilar/shuffle/05.webp" width="880" height="103" alt="Wazuh 31106 and Suricata alerts for XSS" loading="lazy" decoding="async"><figcaption>Wazuh and Suricata alerts for the XSS request.</figcaption></figure>
-      <p>Because the level threshold was met, the alert went to Shuffle and the email arrived. The recipient address isn't visible in the screenshot.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/06.webp" width="1000" height="610" alt="XSS alert email sent by Shuffle" loading="lazy" decoding="async"><figcaption>The automatic XSS notification (in Turkish).</figcaption></figure>
-      <p>Using the details in the email I moved to IRIS and reviewed the full log and MITRE mapping. A 200 code shows the server processed the request; on its own it doesn't prove the script ran in a browser.</p>
+      <p>The alert met the level threshold, so it went to Shuffle and the email arrived. The recipient address is not visible in the screenshot.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/06.webp" width="1000" height="610" alt="XSS alert email sent by Shuffle" loading="lazy" decoding="async"><figcaption>The automatic XSS notification, in Turkish.</figcaption></figure>
+      <p>Using the details in the email I moved to IRIS and reviewed the full log and the MITRE mapping. The point to keep in mind is that a 200 code only shows the server processed the request. On its own it does not prove the script actually ran in a browser.</p>
       <figure><img src="/assets/img/yazilar/shuffle/07.webp" width="1050" height="390" alt="Web attack returned code 200 alert in DFIR-IRIS" loading="lazy" decoding="async"><figcaption>The XSS alert in IRIS.</figcaption></figure>
       <h2>Scenario 2: SSH password guessing</h2>
-      <p>I made many failed password attempts over SSH. Wazuh raised 5760 for individual failures and 5763 (level 10, brute force) once the threshold was crossed; the email was sent only for 5763.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/08.webp" width="886" height="232" alt="sshd authentication failed and brute force alerts" loading="lazy" decoding="async"><figcaption>Individual failures (5760) and the brute force alert (5763).</figcaption></figure>
-      <figure><img src="/assets/img/yazilar/shuffle/09.webp" width="1000" height="597" alt="SSH brute force email sent by Shuffle" loading="lazy" decoding="async"><figcaption>The SSH brute force notification (in Turkish).</figcaption></figure>
-      <p>A note: the sample log in the email and in IRIS shows the source as <code>127.0.0.1</code>, so that record belongs to an attempt made from the machine itself, not from Kali. It shows the flow works, but it matters when drawing conclusions from the source IP.</p>
+      <p>In the second test I entered many wrong passwords over SSH. Wazuh raised 5760 for every single failure, and once the attempts crossed the threshold the level 10 brute force alert 5763 arrived. Thanks to the threshold, the email went out only for 5763 and the individual failures stayed out of the inbox.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/08.webp" width="886" height="232" alt="sshd authentication failed and brute force alerts" loading="lazy" decoding="async"><figcaption>Individual failures, 5760, and the brute force alert, 5763.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/09.webp" width="1000" height="597" alt="SSH brute force email sent by Shuffle" loading="lazy" decoding="async"><figcaption>The SSH brute force notification, in Turkish.</figcaption></figure>
+      <p>There is one detail I should be honest about. The sample log in the email and in IRIS shows the source as <code>127.0.0.1</code>, so that record belongs to an attempt I made from the machine itself, not from Kali. It proves the flow works, but you need to know this before drawing conclusions from the source IP.</p>
       <figure><img src="/assets/img/yazilar/shuffle/10.webp" width="1050" height="314" alt="sshd brute force alert in DFIR-IRIS" loading="lazy" decoding="async"><figcaption>The SSH brute force alert in IRIS.</figcaption></figure>
       <h2>What I learned</h2>
-      <ul><li>How to move data from a SIEM to an automation tool with a webhook.</li><li>Why the notification threshold matters: too low floods the inbox, too high misses alerts.</li><li>That secrets (webhook IDs, SMTP passwords) belong neither in code nor in screenshots.</li><li>That automatic notification shortens the time to reach an analyst; it doesn't replace the analysis.</li></ul>
+      <ul><li>When moving data from a SIEM to an automation tool with a webhook, the real work is picking the right fields from what arrives.</li><li>The notification threshold is a key decision. Too low floods the inbox, too high misses alerts.</li><li>Secrets such as webhook IDs and SMTP passwords belong neither in code nor in screenshots.</li><li>Automatic notification does not replace analysis. It only shortens the time it takes an alert to reach an analyst.</li></ul>
     </div>
     <footer class="post__foot">
       <a class="more" href="/en/#writing">← All writing</a>

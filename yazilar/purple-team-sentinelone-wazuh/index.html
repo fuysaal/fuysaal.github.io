@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "Lab ortamında SentinelOne ve Wazuh entegrasyonu üzerinde purple team testleri: SSH brute force için özel tespit kuralı, linpeas.sh tespiti ve imzası bilinmeyen bir dosyanın statik analizle yakalanması.",
   "inLanguage": "tr",
   "datePublished": "2026-04-24",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/yazilar/purple-team-sentinelone-wazuh/",
   "mainEntityOfPage": "https://fatihuysal.com/yazilar/purple-team-sentinelone-wazuh/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,43 +84,43 @@
       <p class="label eyebrow">Purple Team</p>
       <h1>SentinelOne ve Wazuh ile Purple Team Simülasyonları</h1>
       <p class="post__sub">Linux ve Windows senaryolarıyla EDR'ın tepkisini ve olayların SIEM'deki görünümünü incelemek.</p>
-      <p class="post__meta label"><time datetime="2026-04-24">24 Nisan 2026</time> · 3 dk okuma</p>
+      <p class="post__meta label">4 dk okuma</p>
     </header>
     <div class="post__body">
-      <p>Güvenlik ürünü kurmak tek başına görünürlük sağlamaz. Varsayılan ayarlarla neyin görüldüğünü, neyin sessiz kaldığını anlamanın en net yolu, ürünü kontrollü saldırı senaryolarıyla denemek.</p>
-      <p>Bu yazıda kendi lab ortamımda SentinelOne (EDR) ve Wazuh (SIEM) entegrasyonu üzerinde yaptığım purple team testlerini anlatıyorum. Bir Ubuntu sunucu ve bir Windows 10 makinede senaryolar çalıştırdım; amacım hem EDR'ın tepkisini hem de olayların SIEM tarafında nasıl göründüğünü incelemekti. Entegrasyonun kurulumunu <a href="/yazilar/wazuh-sentinelone-api-entegrasyonu/">ayrı bir yazıda</a> anlattım.</p>
+      <p>Bir EDR ya da SIEM kurduğunuzda ilk izlenim genelde iyidir: ajanlar yeşil, panel dolu. Ama ürünün varsayılan ayarlarla neyi gördüğünü ve neyi sessizce geçtiğini anlamanın en doğrudan yolu, ona kontrollü bir saldırı göstermek. Purple team yaklaşımını bu yüzden seviyorum: saldırıyı ben yapıyorum, sonra savunma tarafına geçip izleri arıyorum.</p>
+      <p>Bu yazıda kendi lab ortamımda kurduğum SentinelOne EDR ve Wazuh SIEM entegrasyonu üzerinde yaptığım testleri anlatıyorum. Senaryoları bir Ubuntu sunucu ve bir Windows 10 makine üzerinde, tamamen kendi izole ortamımda çalıştırdım. İki şeye bakıyordum: EDR uç noktada nasıl tepki veriyor ve aynı olay SIEM tarafında nasıl görünüyor. Entegrasyonun kurulumunu <a href="/yazilar/wazuh-sentinelone-api-entegrasyonu/">ayrı bir yazıda</a> anlattım.</p>
       <h2>1. Linux: SSH brute force görünürlüğü</h2>
-      <p>İlk senaryoda SentinelOne ajanı çalışan bir Ubuntu sunucuyu hedef aldım. Olaylar API üzerinden Wazuh'a akıyordu. Burada bir boşluk fark ettim: SSH kaba kuvvet denemeleri sistem loglarında görünse de varsayılan ayarlarla alarm üretmiyordu.</p>
+      <p>İlk senaryoda hedef, SentinelOne ajanı çalışan bir Ubuntu sunucuydu. Olaylar API üzerinden Wazuh'a akıyordu. Topolojiyi incelerken bir kör nokta fark ettim: SentinelOne işletim sistemi loglarını izlemesine rağmen doğrudan bir SSH kaba kuvvet saldırısı için varsayılan bir alarm üretmiyordu. Olaylar sistem loglarına düşüyor ama panelde bir alarm tetiklemiyordu.</p>
       <h3>Özel tespit kuralı</h3>
-      <p>Bu boşluğu kapatmak için SentinelOne'da <strong>SSH Brute Force Attempt Detection</strong> adında özel bir tespit kuralı yazdım. Kuralın ürettiği alarmlar API entegrasyonu üzerinden Wazuh dashboard'una da düştü.</p>
+      <p>Bu boşluğu kapatmak için SentinelOne'da <strong>SSH Brute Force Attempt Detection</strong> adında özel bir tespit kuralı yazdım. Kural kısa sürede çok sayıda başarısız SSH girişini yakalamaya odaklanıyor. Ürettiği alarmlar API entegrasyonu sayesinde Wazuh dashboard'una da düşüyor, böylece aynı olayı iki konsolda da görebiliyorum.</p>
       <figure><img src="/assets/img/yazilar/purple-team/02.webp" width="992" height="961" alt="SentinelOne&#x27;da SSH Brute Force Attempt Detection kuralı" loading="lazy" decoding="async"><figcaption>SSH Brute Force Attempt Detection kuralı</figcaption></figure>
       <h3>Senaryo ve EDR'ın tepkisi</h3>
-      <p>Kuralı devreye aldıktan sonra hedef sunucuya SSH üzerinden brute force denemesi yapıp erişim sağladım. Ardından yetki yükseltme yollarını taramak için kullanılan açık kaynak <code>linpeas.sh</code> betiğini, saldırı makinesinde açtığım basit bir HTTP sunucusundan <code>wget</code> ile hedefe indirdim. SentinelOne'ın tepkisi:</p>
-      <ul><li><strong>Diske yazılırken tespit:</strong> <code>linpeas.sh</code> diske yazıldığı anda statik yapay zeka motoru dosyayı zararlı olarak sınıflandırdı.</li><li><strong>Müdahale:</strong> Dosya karantinaya alındı ve açık SSH oturumum sonlandırıldı.</li></ul>
+      <p>Kural devreye girdikten sonra saldırgan rolüne geçtim. Hedef sunucuya SSH üzerinden brute force denemesi yaptım ve erişim sağladım. Gerçek bir saldırganın genelde bir sonraki adımı yetki yükseltme yollarını aramaktır, ben de bunu taklit ettim: saldırı makinesinde basit bir HTTP sunucusu açtım ve bu iş için yaygın kullanılan açık kaynak <code>linpeas.sh</code> betiğini <code>wget</code> ile hedefe çektim.</p>
+      <p>SentinelOne bu noktada betiğin çalışmasını beklemedi. <code>linpeas.sh</code> diske yazıldığı anda statik yapay zekâ motoru dosyayı zararlı olarak sınıflandırdı. Hemen ardından dosya karantinaya alındı ve açık olan SSH oturumum sonlandırıldı. Saldırgan tarafındaki terminalde bağlantı bir anda koptu. Bu da müdahalenin gerçekten uç noktada gerçekleştiğini gösteriyordu.</p>
       <figure><img src="/assets/img/yazilar/purple-team/03.webp" width="1024" height="440" alt="SentinelOne linpeas.sh dosyasını zararlı olarak sınıflandırıyor" loading="lazy" decoding="async"><figcaption>linpeas.sh zararlı olarak sınıflandırıldı</figcaption></figure>
       <figure><img src="/assets/img/yazilar/purple-team/04.webp" width="1024" height="462" alt="SentinelOne müdahale kaydı" loading="lazy" decoding="async"><figcaption>Müdahale ve oturumun sonlandırılması</figcaption></figure>
-      <figure><img src="/assets/img/yazilar/purple-team/05.webp" width="1024" height="459" alt="Saldırı ve hedef makinedeki terminal çıktıları" loading="lazy" decoding="async"><figcaption>İndirme (wget) ve SSH oturumunun kapandığı ana ait terminal çıktıları</figcaption></figure>
-      <p>Olay akışını iki panelden de takip ettim:</p>
+      <figure><img src="/assets/img/yazilar/purple-team/05.webp" width="1024" height="459" alt="Saldırı ve hedef makinedeki terminal çıktıları" loading="lazy" decoding="async"><figcaption>wget ile indirme ve SSH oturumunun kapandığı ana ait terminal çıktıları</figcaption></figure>
+      <p>Ardından savunma tarafına geçip olay akışını iki panelden de takip ettim. SentinelOne'da özel kuralın ürettiği alarmlar, Wazuh'ta ise linpeas.sh ve wget için gelen mitigation kayıtları duruyordu.</p>
       <figure><img src="/assets/img/yazilar/purple-team/06.webp" width="1024" height="498" alt="SentinelOne&#x27;da SSH brute force kuralının alarmları" loading="lazy" decoding="async"><figcaption>SentinelOne'da özel kuralın ürettiği alarmlar</figcaption></figure>
       <figure><img src="/assets/img/yazilar/purple-team/07.webp" width="1024" height="443" alt="Wazuh&#x27;ta mitigation logları" loading="lazy" decoding="async"><figcaption>Wazuh'ta <code>linpeas.sh</code> ve <code>wget</code> için mitigation logları</figcaption></figure>
       <figure><img src="/assets/img/yazilar/purple-team/08.webp" width="1024" height="474" alt="SentinelOne&#x27;da olayların doğrulanması" loading="lazy" decoding="async"><figcaption>SentinelOne'da olayların doğrulanması</figcaption></figure>
-      <p>Bu kayıtlarla olayın zaman çizelgesini çıkardım: brute force denemeleri, başarılı oturum, betiğin indirilmesi ve EDR müdahalesi tek akışta görünüyordu.</p>
-      <h2>2. Windows: imzası bilinmeyen test dosyası</h2>
-      <p>İkinci senaryoda Windows 10 makinede, bilinen bir hash veritabanında yer almayan, kendi hazırladığım bir test dosyasıyla (<code>back.exe</code>) EDR'ın imza dışı tespit yeteneğini denedim.</p>
+      <p>Bu kayıtları yan yana koyunca olayın zaman çizelgesi kendiliğinden çıktı: önce brute force denemeleri, sonra başarılı oturum, ardından betiğin indirilmesi ve en sonda EDR müdahalesi. Bir analist için asıl değer burada. Tek tek alarmlara bakmak yerine saldırının hikâyesini baştan sona okuyabiliyorsunuz.</p>
+      <h2>2. Windows: imzası bilinmeyen bir test dosyası</h2>
+      <p>İkinci senaryoda farklı bir soruyu cevaplamak istedim: EDR, hash'i hiçbir veritabanında olmayan bir dosyayı yakalayabilir mi? Bunun için Windows 10 makinede, kendi hazırladığım ve bilinen bir imzası olmayan <code>back.exe</code> adlı bir test dosyası kullandım. İmza tabanlı bir kontrol bu dosyayı tanımayacaktı, dolayısıyla test doğrudan ürünün davranış ve yapı analizini ölçüyordu.</p>
       <h3>Tespit</h3>
-      <p>Dosyayı hedef makinede <code>firefox.exe</code> ile indirdim. Dosya İndirilenler klasörüne düştüğü anda SentinelOne ajanı devreye girdi ve <strong>Threat Mitigated</strong> uyarısı çıktı; dosya hiç çalıştırılamadan karantinaya alındı.</p>
+      <p>Dosyayı hedef makinede <code>firefox.exe</code> üzerinden indirdim. Dosya İndirilenler klasörüne düştüğü anda SentinelOne ajanı devreye girdi ve ekranda <strong>Threat Mitigated</strong> uyarısı belirdi. Dosya hiç çalıştırılamadan karantinaya alındı.</p>
       <figure><img src="/assets/img/yazilar/purple-team/09.webp" width="1024" height="333" alt="Windows&#x27;ta SentinelOne Threat Mitigated uyarısı" loading="lazy" decoding="async"><figcaption><code>back.exe</code> indirildiği anda gelen uyarı</figcaption></figure>
       <h3>Neden yakalandı?</h3>
-      <p>Hash eşleşmesi olmadığı halde dosyanın neden engellendiğini SentinelOne'ın Threat Details ekranında inceledim. Statik yapay zeka motorunun işaretlediği göstergeler:</p>
-      <ul><li><strong>Abnormal Section Names:</strong> PE yapısında standart dışı bölüm isimleri.</li><li><strong>RWX Sections:</strong> Hem yazılabilir hem çalıştırılabilir bölümler; zararlı yazılımlarda sık görülen bir gösterge.</li><li><strong>Memory Allocation:</strong> Şüpheli bellek tahsisi davranışı.</li></ul>
+      <p>Hash eşleşmesi yokken dosyanın neden engellendiğini merak ettim ve SentinelOne'ın Threat Details ekranını açtım. Statik yapay zekâ motoru dosyanın PE yapısında üç göstergeyi işaretlemişti:</p>
+      <ul><li><strong>Abnormal Section Names:</strong> Derleyicilerin normalde ürettiği bölüm isimlerinin dışında, standart olmayan isimler kullanılmıştı.</li><li><strong>RWX Sections:</strong> Aynı bölüm hem yazılabilir hem çalıştırılabilir olarak işaretliydi. Meşru yazılımlarda nadir görülen bu durum, kendini bellekte değiştiren zararlılarda sık karşılaşılan bir işaret.</li><li><strong>Memory Allocation:</strong> Dosyanın bellek tahsisiyle ilgili davranışı şüpheli bulunmuştu.</li></ul>
       <figure><img src="/assets/img/yazilar/purple-team/10.webp" width="1024" height="828" alt="SentinelOne Threat Details ekranı" loading="lazy" decoding="async"><figcaption>Threat Details: RWX bölümleri ve anormal yapı tespitleri</figcaption></figure>
-      <p>Deep Visibility ekranında indirmenin <code>firefox.exe</code> sürecinden geldiğini, bağlantının hedefini ve süreç ağacını gördüm. Aynı olay API üzerinden Wazuh'a da alarm olarak geldi.</p>
+      <p>Tek başına hiçbiri kesin kanıt sayılmaz, ama bir arada görüldüklerinde dosyanın profili netleşiyor. Olayın bağlamını görmek için Deep Visibility ekranına geçtim. İndirmenin <code>firefox.exe</code> sürecinden geldiğini, bağlantının hangi hedefe gittiğini ve süreç ağacını buradan izleyebildim. Aynı olay API üzerinden Wazuh'a da alarm olarak ulaştı.</p>
       <figure><img src="/assets/img/yazilar/purple-team/11.webp" width="1024" height="554" alt="SentinelOne Deep Visibility süreç ağacı" loading="lazy" decoding="async"><figcaption>Deep Visibility: <code>firefox.exe</code> ile başlayan bağlantı ve süreç ağacı</figcaption></figure>
       <figure><img src="/assets/img/yazilar/purple-team/12.webp" width="1024" height="418" alt="Wazuh&#x27;ta back.exe alarmı" loading="lazy" decoding="async"><figcaption><code>back.exe</code> için Wazuh'a gelen alarm</figcaption></figure>
       <figure><img src="/assets/img/yazilar/purple-team/13.webp" width="1024" height="410" alt="SentinelOne&#x27;da back.exe detay analizi" loading="lazy" decoding="async"><figcaption><code>back.exe</code> detay analizi</figcaption></figure>
-      <h2>Çıkarımlar</h2>
-      <ul><li><strong>Varsayılan ayar yetmiyor:</strong> SSH brute force denemeleri loglarda vardı ama alarm yoktu. Özel kural yazılınca görünür oldu.</li><li><strong>Entegrasyon görünürlüğü artırıyor:</strong> EDR uç noktada müdahale ederken SIEM olayı diğer loglarla birlikte, tek zaman çizelgesinde gösteriyor.</li><li><strong>İmza dışı tespit işe yarıyor:</strong> Hash'i bilinmeyen dosya, yapısal göstergeler üzerinden yakalandı.</li></ul>
-      <p>Bu testler lab ortamında, tek EDR ve tek SIEM ile yapıldı; sonuçlar farklı yapılandırmalarda değişebilir. Bir sonraki adımda senaryoları MITRE ATT&amp;CK tekniklerine göre genişletmeyi planlıyorum.</p>
+      <h2>Bu testlerden çıkardıklarım</h2>
+      <ul><li><strong>Varsayılan ayarlara güvenmek yetmiyor.</strong> SSH brute force denemeleri loglarda vardı ama alarm üretmiyordu. Özel kural yazana kadar bu saldırı panelde görünmezdi.</li><li><strong>Entegrasyon analiste zaman kazandırıyor.</strong> EDR uç noktada müdahale ederken SIEM aynı olayı diğer loglarla birlikte tek bir zaman çizelgesinde gösteriyor.</li><li><strong>İmza dışı tespit gerçekten çalışıyor.</strong> Hash'i bilinmeyen bir dosya, yalnızca yapısal göstergeleri üzerinden ve çalışmadan önce yakalandı.</li></ul>
+      <p>Şunu da açıkça söylemeliyim: bu testler tek bir EDR ve tek bir SIEM ile, kendi lab ortamımda yapıldı. Farklı yapılandırmalarda ve gerçek bir kurum ağında sonuçlar değişebilir.</p>
     </div>
     <footer class="post__foot">
       <a class="more" href="/#yazilar">← Tüm yazılar</a>

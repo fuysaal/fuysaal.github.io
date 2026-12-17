@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "Installing Wazuh in a lab and pulling SentinelOne events into it through the API with a Python script, without extra agents: ossec.conf, custom rules and an EICAR test.",
   "inLanguage": "en",
   "datePublished": "2026-04-10",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/",
   "mainEntityOfPage": "https://fatihuysal.com/en/writing/wazuh-sentinelone-api-integration/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,25 +84,24 @@
       <p class="label eyebrow">SIEM · EDR</p>
       <h1>Installing Wazuh and Integrating the SentinelOne API</h1>
       <p class="post__sub">Agentless collection, a Python integration script and custom Wazuh rules to bring EDR and SIEM data into one console.</p>
-      <p class="post__meta label"><time datetime="2026-04-10">10 April 2026</time> · 3 min read</p>
+      <p class="post__meta label">5 min read</p>
     </header>
     <div class="post__body">
-      <p>Pulling security events into a single SIEM, instead of following them across separate consoles, makes analysis faster. In this post I describe how I installed Wazuh in my own lab and brought SentinelOne data into it through the API, without installing a second agent on the endpoints.</p>
+      <p>Jumping between the EDR console and the SIEM while investigating an event wastes time and makes it harder to see the whole picture. This post covers the setup I built in my lab to bring both into one console. I did not install a second agent on the endpoints. I used SentinelOne's management API to carry its detections into Wazuh.</p>
       <h2>1. Installing Wazuh</h2>
-      <p>Wazuh is an open-source platform for log collection, file integrity monitoring, vulnerability detection and active response. Following the official documentation, I installed it on Ubuntu 24.04 LTS as four components:</p>
-      <ul><li><strong>Wazuh Indexer:</strong> the search engine that stores and indexes incoming data (based on OpenSearch). It keeps searches and dashboard charts fast.</li><li><strong>Wazuh Server:</strong> parses data from agents or APIs with decoders, matches it against rules and raises alerts when needed. Agents are also managed here.</li><li><strong>Filebeat:</strong> ships the alerts produced by the server to the indexer over TLS. Without it, analyzed data never reaches the dashboard.</li><li><strong>Wazuh Dashboard:</strong> the web interface for filtering alerts and visualizing data.</li></ul>
-      <figure><img src="/assets/img/yazilar/wazuh-s1-api/02.webp" width="1024" height="502" alt="Wazuh Dashboard" loading="lazy" decoding="async"><figcaption>Wazuh Dashboard</figcaption></figure>
-      <h2>2. SentinelOne API integration</h2>
-      <p>I wanted the data without adding load to the endpoints. Instead of installing a second agent on machines that already run SentinelOne, I chose to talk to the SentinelOne Management Console API directly.</p>
-      <h3>API authorization</h3>
-      <p>In the SentinelOne console I created a read-only (Viewer) service user under <strong>Settings &gt; Users &gt; Service Users</strong> and generated an API token.</p>
-      <figure><img src="/assets/img/yazilar/wazuh-s1-api/03.webp" width="1024" height="505" alt="Creating a service user in the SentinelOne console" loading="lazy" decoding="async"><figcaption>Service user and API token</figcaption></figure>
-      <h3>Python script: sentinel_one.py</h3>
-      <p>On the Wazuh server I added a Python script that asks the SentinelOne API for new events every minute. The script:</p>
-      <ul><li><strong>Authenticates</strong> to SentinelOne with the API token.</li><li><strong>Tracks state</strong> by checking the last timestamp in the log file, so the same event is not pulled twice.</li><li><strong>Writes JSON</strong> to <code>/var/log/sentinelone.json</code>.</li></ul>
-      <h2>3. Wazuh configuration: ossec.conf and rules</h2>
+      <p>I installed Wazuh on Ubuntu 24.04 LTS following the official documentation. Knowing what each part does makes it much easier to see where things can break in the later steps. The installation has four parts:</p>
+      <ul><li><strong>Wazuh Indexer</strong> is the search engine that stores and indexes alerts. It is based on OpenSearch, so the filters and charts on the dashboard are served quickly from this layer.</li><li><strong>Wazuh Server</strong> is the brain. It splits every line coming from agents or external sources into fields with decoders, matches it against the ruleset and raises an alert when a threshold is crossed. Agent registrations also live here.</li><li><strong>Filebeat</strong> ships the alerts produced by the server to the indexer over TLS. If this link breaks, alerts are created on the server but never reach the dashboard.</li><li><strong>Wazuh Dashboard</strong> is the web interface where I filter and review alerts.</li></ul>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/02.webp" width="1024" height="502" alt="Wazuh Dashboard" loading="lazy" decoding="async"><figcaption>The Wazuh Dashboard after installation.</figcaption></figure>
+      <h2>2. Why the API?</h2>
+      <p>SentinelOne already runs on the endpoint and sends everything it collects to the management console. Installing a Wazuh agent on the same machines to collect what the EDR sees a second time would waste resources and add one more agent to manage. I wanted the Wazuh server to pull the data from the console itself instead, so the integration lives in one place: the Wazuh server.</p>
+      <h3>A read-only service user</h3>
+      <p>To reach the API I created a service user under <strong>Settings &gt; Users &gt; Service Users</strong> in the console and took its API token. The script only needs to read events, so read-only access is enough for a service user like this and safer.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/03.webp" width="1024" height="505" alt="Creating a service user in the SentinelOne console" loading="lazy" decoding="async"><figcaption>The service user and its API token.</figcaption></figure>
+      <h3>The collector script: sentinel_one.py</h3>
+      <p>I wrote a small Python script on the Wazuh server. Each run, it connects to the API with the token and asks for threats created since the previous run. To avoid writing the same event twice, it reads the timestamp of the last record in <code>/var/log/sentinelone.json</code> and queries from that point on. Every event is appended to the same file as a single-line JSON object. One JSON object per line matters, because Wazuh reads the file line by line.</p>
+      <h2>3. Making Wazuh read the file</h2>
       <h3>ossec.conf</h3>
-      <p>Getting the data onto the server is not enough; Wazuh also has to read the file. I added these blocks to <code>ossec.conf</code>:</p>
+      <p>Getting the data onto disk is only half the job. Wazuh also has to know how often to run the script and which file to watch. I added these two blocks to <code>ossec.conf</code> on the server:</p>
       <pre><code>&lt;wodle name=&quot;command&quot;&gt;
   &lt;disabled&gt;no&lt;/disabled&gt;
   &lt;command&gt;/var/ossec/framework/python/bin/python3 /var/ossec/integrations/sentinel_one.py&lt;/command&gt;
@@ -112,9 +113,9 @@
   &lt;log_format&gt;json&lt;/log_format&gt;
   &lt;location&gt;/var/log/sentinelone.json&lt;/location&gt;
 &lt;/localfile&gt;</code></pre>
-      <p>The <code>wodle command</code> block runs the script every 60 seconds. The <code>localfile</code> block makes Wazuh watch the JSON file and analyze each new line as it arrives.</p>
-      <h3>Custom rules: sentinelone.xml</h3>
-      <p>At first Wazuh did not recognize these logs, so events fell under the generic rule 1002. I wrote rules in the 100600 range to fix that. Each rule looks at a field SentinelOne sends: <code>agentMitigationMode</code>, <code>mitigationStatus</code>, <code>activeThreats</code> and <code>rebootRequired</code>.</p>
+      <p>The <code>wodle command</code> block runs the script every minute and does a first run as soon as the server starts. The script is called with Wazuh's bundled Python interpreter rather than the system Python. The <code>localfile</code> block watches the file as JSON. Wazuh splits each new line into fields with its built-in JSON decoder, so I can reach SentinelOne's nested fields directly with dot notation in rules.</p>
+      <h3>My own rules: sentinelone.xml</h3>
+      <p>On the first try the events reached Wazuh, but none of them became a meaningful alert. They all fell under the generic rule 1002, because Wazuh did not know this log source. To fix that I wrote a rule group in the 100600 range. The base rule 100600 catches every JSON line from the file. The others are its children and look at specific fields SentinelOne sends: <code>agentMitigationMode</code>, <code>mitigationStatus</code>, <code>activeThreats</code> and <code>rebootRequired</code>. I set the levels by how urgent each would be for an analyst: an active threat is level 10, a successfully mitigated one is level 5.</p>
       <pre><code>&lt;!-- Rules for SentinelOne via API --&gt;
 &lt;group name=&quot;sentinelone_API&quot;&gt;
   &lt;rule id=&quot;100600&quot; level=&quot;3&quot;&gt;
@@ -151,12 +152,13 @@
     &lt;description&gt;SentinelOne: System reboot required on $(agentRealtimeInfo.agentComputerName) to complete actions.&lt;/description&gt;
   &lt;/rule&gt;
 &lt;/group&gt;</code></pre>
-      <p>Note: Wazuh's default regex engine (OS_Regex) does not support character classes such as <code>[4-9]</code> or repetition such as <code>{2,}</code>. That is why rule 100603 uses <code>type=&quot;pcre2&quot;</code>.</p>
-      <h2>4. Testing</h2>
-      <p>To verify the setup I ran the classic EICAR test:</p>
-      <ul><li>I downloaded the EICAR test file on an endpoint: <code>curl &quot;https://secure.eicar.org/eicar.com.txt&quot; -o eicar</code></li><li>SentinelOne detected it within seconds.</li><li>On its next run, the Python script on Wazuh pulled the event from the API.</li><li>The Wazuh rule engine processed it and a rule <strong>100601</strong> (active threat) alert appeared on the dashboard.</li></ul>
-      <figure><img src="/assets/img/yazilar/wazuh-s1-api/04.webp" width="1024" height="241" alt="SentinelOne alerts in Wazuh" loading="lazy" decoding="async"><figcaption>SentinelOne events in Wazuh</figcaption></figure>
-      <p>With this integration, the EDR's endpoint visibility and the SIEM's central analysis sit in one console. Without extra agents on the endpoints, I can review SentinelOne events alongside the other logs in Wazuh.</p>
+      <p>Rule 100603 needs some care. Here I wanted to catch four or more active threats. Wazuh's default regex engine, OS_Regex, supports neither character classes like <code>[4-9]</code> nor repetition like <code>{2,}</code>. So the expression does not work as intended with the default engine. The first version I used in the lab had the expression as it was. When I moved this post to my site I reviewed the rule, and in the version shown here I added <code>type=&quot;pcre2&quot;</code> to the field so the expression goes to the PCRE2 engine. I have not tested this corrected version with a real event in the lab.</p>
+      <h2>4. An end-to-end test with EICAR</h2>
+      <p>To test the chain I used the harmless EICAR test file. Every antivirus and EDR product recognises it as malicious, yet it contains no code that runs. I downloaded it on an endpoint:</p>
+      <pre><code>curl &quot;https://secure.eicar.org/eicar.com.txt&quot; -o eicar</code></pre>
+      <p>SentinelOne caught the file within seconds. On its next one-minute run the script pulled the event from the API and wrote it to the JSON file, and Wazuh read the line and raised the 100601 active threat alert. Because the script runs once a minute, a delay of up to a minute between detection and alert is expected. That is fine for a lab. Where a faster response is needed, the interval should be shorter, or a webhook should replace polling.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/04.webp" width="1024" height="241" alt="SentinelOne alerts in Wazuh" loading="lazy" decoding="async"><figcaption>SentinelOne alerts in Wazuh after the EICAR test.</figcaption></figure>
+      <p>In the end I can see an EDR detection on the endpoint on the same timeline as that machine's system and network logs. As a next step I used this setup to test the EDR with controlled attack scenarios, which I describe in <a href="/en/writing/purple-team-sentinelone-wazuh/">a separate post</a>.</p>
       <h3>Sources</h3>
       <p><a href="https://documentation.wazuh.com/" target="_blank" rel="noopener">Wazuh documentation</a> · <a href="https://www.sentinelone.com/" target="_blank" rel="noopener">SentinelOne</a></p>
     </div>

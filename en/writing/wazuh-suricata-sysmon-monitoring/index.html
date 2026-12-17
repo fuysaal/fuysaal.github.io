@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "Monitoring Ubuntu and Windows machines in a lab with Wazuh, Suricata and Sysmon: the alerts raised by web attacks, password guessing, RDP and account events.",
   "inLanguage": "en",
   "datePublished": "2025-04-26",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/",
   "mainEntityOfPage": "https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,66 +84,66 @@
       <p class="label eyebrow">SIEM · IDS</p>
       <h1>Monitoring Ubuntu and Windows with Wazuh, Suricata and Sysmon</h1>
       <p class="post__sub">Watching host logs and network traffic together to see which scenario raises which alert.</p>
-      <p class="post__meta label"><time datetime="2025-04-26">26 April 2025</time> · 5 min read</p>
+      <p class="post__meta label">6 min read</p>
     </header>
     <div class="post__body">
-      <p>This is one of my first comprehensive Wazuh labs. I installed agents on Ubuntu and Windows machines, added Suricata on the Ubuntu side and Sysmon on the Windows side, then ran web, password-guessing and Windows account scenarios and reviewed which alerts appeared.</p>
+      <p>This is one of my first comprehensive Wazuh labs. My goal was to build a monitoring environment and run attack scenarios against it. For that I installed Wazuh agents on Ubuntu and Windows machines, added Suricata on the Ubuntu side for network traffic and Sysmon on the Windows side for detailed process records. Then I ran web, password-guessing and Windows account scenarios and went through the resulting alerts one by one.</p>
       <h2>Setup</h2>
-      <ul><li><b>Wazuh server:</b> the official OVA (based on Amazon Linux 2023; Wazuh manager, indexer, dashboard and Filebeat come preconfigured). It made installation much faster.</li><li><b>Ubuntu 22.04 agent:</b> DVWA on Apache, SSH and FTP; Suricata IDS for network traffic. Suricata alerts go to the server through the Wazuh agent.</li><li><b>Windows 10 agent (192.168.0.39):</b> Sysmon and the Wazuh agent. Windows event logs and Sysmon records are forwarded to the server.</li><li><b>Attacker:</b> Kali Linux (192.168.0.47).</li></ul>
+      <ul><li><b>Wazuh server:</b> the official OVA, based on Amazon Linux 2023. Manager, indexer, dashboard and Filebeat come preconfigured, which made installation much faster.</li><li><b>Ubuntu 22.04 agent:</b> DVWA on Apache, SSH and FTP. Suricata IDS watches the network traffic and its alerts reach the server through the Wazuh agent.</li><li><b>Windows 10 agent, 192.168.0.39:</b> Sysmon and the Wazuh agent installed. Windows event logs and Sysmon records are forwarded to the server.</li><li><b>Attacker:</b> Kali Linux, 192.168.0.47.</li></ul>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/01.webp" width="1400" height="728" alt="Wazuh overview dashboard" loading="lazy" decoding="async"><figcaption>The Wazuh dashboard overview.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/02.webp" width="1400" height="718" alt="Ubuntu agent dashboard in Wazuh" loading="lazy" decoding="async"><figcaption>The Ubuntu agent dashboard.</figcaption></figure>
       <h2>Ubuntu: web scenarios</h2>
       <h3>SQL injection</h3>
-      <p>SQLi attempts against DVWA showed up in Wazuh as 31103 (SQL injection attempt) and 31152 for multiple attempts from one source.</p>
+      <p>My SQLi attempts against DVWA showed up in Wazuh under rule 31103, "SQL injection attempt". When attempts kept coming from the same source, 31152 kicked in and rolled them into a single high-severity alert.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/03.webp" width="539" height="274" alt="SQL injection attempt alerts, 31103 and 31152" loading="lazy" decoding="async"><figcaption>SQLi alerts.</figcaption></figure>
       <h3>XSS</h3>
-      <p>For the XSS request Wazuh raised 31106 and Suricata alerted on a script tag in the URI.</p>
+      <p>Both sides spoke up for the XSS request: Wazuh raised 31106 from the web logs, and Suricata raised its own alert on the network side because it saw a script tag in the URI.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/04.webp" width="717" height="72" alt="Wazuh 31106 and Suricata alert for XSS" loading="lazy" decoding="async"><figcaption>XSS alerts.</figcaption></figure>
       <h3>Command injection</h3>
-      <p>On DVWA's command execution page I tried commands such as <code>id</code> and <code>whoami</code>. Here the alert came from Suricata rather than Wazuh's web rules: the "Output of id command from HTTP server" signature fired because it saw <code>id</code> output in the server's response. That is a strong sign the command actually ran.</p>
+      <p>On DVWA's command execution page I tried commands such as <code>id</code> and <code>whoami</code>. The alert came from Suricata rather than Wazuh's web rules. The "Output of id command from HTTP server" signature fired because it saw the output of <code>id</code> in the server's response. So Suricata alerted on the response, not the request, and that is a strong sign the command actually ran.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/05.webp" width="777" height="45" alt="Suricata id command output and whoami alerts" loading="lazy" decoding="async"><figcaption>Suricata caught the command injection on the network side.</figcaption></figure>
       <h2>Ubuntu: password guessing and network</h2>
       <h3>SSH</h3>
-      <p>Many failed SSH logins appeared as 5760, and as 5763 once the brute force threshold was crossed.</p>
+      <p>Many failed SSH logins first appeared one by one as 5760. Once the brute force threshold was crossed, the 5763 alert arrived.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/06.webp" width="668" height="420" alt="sshd authentication failed and brute force alerts" loading="lazy" decoding="async"><figcaption>SSH attempts.</figcaption></figure>
       <h3>FTP</h3>
-      <p>FTP attempts appeared both on the host as PAM records (5503, and 5551 for multiple failures) and on the network through Suricata's FTP brute-force signature. Seeing the same event from two sources is useful because each confirms the other.</p>
-      <figure><img src="/assets/img/yazilar/wazuh-suricata/07.webp" width="857" height="325" alt="Suricata FTP brute-force and PAM login failed alerts" loading="lazy" decoding="async"><figcaption>FTP attempts: Suricata + PAM.</figcaption></figure>
+      <p>The FTP attempts showed up in two different places. On the host, PAM records raised 5503, and 5551 for multiple failures. On the network, Suricata's FTP brute-force signature fired. Seeing the same event from two independent sources is very valuable, because each one confirms the other.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/07.webp" width="857" height="325" alt="Suricata FTP brute-force and PAM login failed alerts" loading="lazy" decoding="async"><figcaption>FTP attempts: Suricata and PAM together.</figcaption></figure>
       <h3>ICMP ping test</h3>
-      <p>Pinging from another machine showed that Suricata reports ICMP traffic too. This isn't an attack; it's a low-level informational alert.</p>
+      <p>Pinging from another machine showed that Suricata reports ICMP traffic too. This is not an attack, just a low-level informational alert, but it is useful for seeing who is probing whom in the environment.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/08.webp" width="739" height="420" alt="Suricata GPL ICMP_INFO PING alerts" loading="lazy" decoding="async"><figcaption>ICMP ping alerts.</figcaption></figure>
       <h2>Other alerts</h2>
-      <h3>Vulnerability detection (CVE)</h3>
-      <p>In my original report I read these as "insecure package downloads". They are actually Wazuh Vulnerability Detection alerts (23505/23506) matching installed packages (here php8.1 packages) against known CVEs. Suricata has nothing to do with them.</p>
+      <h3>Vulnerability detection</h3>
+      <p>In my original report I read these alerts as "insecure package downloads", and I was wrong. They are actually alerts 23505 and 23506 from Wazuh's Vulnerability Detection module, which matches installed packages, here the php8.1 packages, against known CVEs. Suricata has nothing to do with them.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/09.webp" width="657" height="420" alt="Wazuh vulnerability detection CVE alerts" loading="lazy" decoding="async"><figcaption>CVE matches for installed packages.</figcaption></figure>
       <h3>Package management traffic</h3>
-      <p>During a system update Suricata raised "ET POLICY GNU/Linux APT User-Agent" alerts. These aren't threats; they are policy/informational alerts showing package manager traffic on the network.</p>
+      <p>During a system update Suricata raised "ET POLICY GNU/Linux APT User-Agent" alerts. These are not threats. They are policy alerts saying there is package manager traffic on the network. Being able to tell these apart in a real environment matters, so the analyst spends time in the right place.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/10.webp" width="1117" height="420" alt="Suricata ET POLICY APT User-Agent alerts" loading="lazy" decoding="async"><figcaption>Informational alerts for APT traffic.</figcaption></figure>
       <h3>Scanning</h3>
       <p>Suricata also flagged FTP and SSH port scans and frequent libssh-based SSH connections.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/11.webp" width="1035" height="420" alt="Suricata FTP/SSH scan alerts" loading="lazy" decoding="async"><figcaption>Scan alerts.</figcaption></figure>
       <h3>400 codes</h3>
-      <p>Runs of 400 (Bad Request) responses showed up under rule 31101. A 400 means the request was malformed (not found is 404). Many 400s and 404s in a short time can point to automated scanning or a path traversal attempt.</p>
+      <p>Runs of 400 Bad Request responses showed up under rule 31101. A 400 means the request was malformed, while a missing resource is a 404. Many 400s and 404s in a short time can point to automated scanning or a path traversal attempt.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/12.webp" width="575" height="420" alt="Web server 400 error code alerts, 31101" loading="lazy" decoding="async"><figcaption>400 codes.</figcaption></figure>
       <h3>Web attack that returned 200</h3>
-      <p>31106 says the server returned 200 to a request carrying an attack pattern. That shows the request was processed; on its own it doesn't prove the attack succeeded, but it is one of the first alerts to look at.</p>
+      <p>31106 says the server returned 200 to a request carrying an attack pattern. That only shows the request was processed and does not prove on its own that the attack succeeded. It is still one of the first alerts to look at.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/13.webp" width="669" height="99" alt="A web attack returned code 200 alerts, 31106" loading="lazy" decoding="async"><figcaption>31106 alerts.</figcaption></figure>
       <h3>Unauthorised sudo</h3>
-      <p>A sudo attempt by a user not in sudoers appeared as 5405.</p>
+      <p>A sudo attempt by a user who is not in the sudoers file appeared under rule 5405.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/14.webp" width="670" height="60" alt="Unauthorized user attempted to use sudo, 5405" loading="lazy" decoding="async"><figcaption>Unauthorised sudo attempt.</figcaption></figure>
       <h2>Windows: RDP and account events</h2>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/15.webp" width="1400" height="690" alt="Windows agent dashboard in Wazuh" loading="lazy" decoding="async"><figcaption>The Windows agent dashboard.</figcaption></figure>
       <h3>RDP password guessing</h3>
-      <p>I made password attempts against RDP from Kali. Wazuh raised 60122 (logon failure), 60204 for multiple failures and 60115 ("User account locked out"). The last one explains why the account locked during the test: the Windows account lockout policy kicked in. In my original report I blamed system overload; the logs show the policy working.</p>
+      <p>From Kali I made password attempts against the Windows machine's RDP service. Wazuh raised 60122 for failed logons, 60204 for multiple failures and finally 60115, "User account locked out". That last alert explains why the account locked during the test: Windows' account lockout policy had kicked in. In my original report I listed system overload among the possible causes. The logs show the policy working exactly as designed.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/16.webp" width="779" height="395" alt="RDP logon failure and account locked out alerts" loading="lazy" decoding="async"><figcaption>RDP attempts and account lockout.</figcaption></figure>
       <h3>Successful RDP connection</h3>
-      <p>After the test I made a normal RDP connection. Wazuh showed the RDP session (92653), special privileges assigned to the new logon (67028) and a "possible pass-the-hash" alert for a remote NTLM logon (92657). Here that last alert belongs to a legitimate connection; the rule asks for NTLM RDP logons to be verified. In a real environment the question is whether the source is an expected admin workstation.</p>
+      <p>After the test I made a normal RDP connection to see what traces a legitimate logon leaves. Wazuh showed the RDP session as 92653 and the special privileges assigned to the new logon as 67028. For the remote logon over NTLM it also raised 92657, "possible pass-the-hash". Here that alert belongs to a legitimate connection; the rule asks for NTLM RDP logons to be verified. In a real environment the question is whether the connection came from an expected admin workstation.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/17.webp" width="1400" height="287" alt="RDP logon, special privileges and NTLM pass-the-hash alerts" loading="lazy" decoding="async"><figcaption>Traces left by a legitimate RDP connection.</figcaption></figure>
       <h3>New user and admin group</h3>
-      <p>Finally I created a new local user and added it to the Administrators group. Wazuh raised user creation (60109), group change (60170, 60160) and account discovery with <code>net.exe</code> (92039). It shows that a step commonly used for persistence is visible.</p>
+      <p>Finally I created a new local user and added it to the Administrators group. Wazuh raised 60109 for the user creation, 60170 and 60160 for the group change, and 92039 for account discovery with <code>net.exe</code>. It was good to see that this step, which attackers often use for persistence, is visible from start to finish.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/18.webp" width="717" height="329" alt="User created, group changed and net.exe discovery alerts" loading="lazy" decoding="async"><figcaption>Creating a user and adding it to the admin group.</figcaption></figure>
       <h2>Conclusion</h2>
-      <ul><li>Host logs (Wazuh) and network traffic (Suricata) together give a clearer picture; it was Suricata that caught the command injection.</li><li>Not every alert is an attack: the APT User-Agent and ICMP alerts are informational, and the CVE alerts are for patch prioritisation.</li><li>"Detected" and "succeeded" have to be separated based on the logs; for the 200 responses and the locked account I corrected my first interpretation later.</li><li>Next step: improve these scenarios with less noisy rules and correlation.</li></ul>
+      <ul><li>Host logs and network traffic together give a much clearer picture. It was Suricata, not Wazuh's web rules, that caught the command injection.</li><li>Not every alert is an attack. The APT User-Agent and ICMP alerts are informational, and the CVE alerts are there to set patch priorities.</li><li>"Detected" and "succeeded" have to be separated based on the logs. That is why I later corrected my first reading of the 200 responses and the locked account.</li><li>Next step: improve these scenarios with less noisy rules and correlation.</li></ul>
     </div>
     <footer class="post__foot">
       <a class="more" href="/en/#writing">← All writing</a>

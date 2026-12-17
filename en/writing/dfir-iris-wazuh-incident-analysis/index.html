@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "Tracking and analysing a port scan, directory scan, FTP/SSH password guessing and SQL injection attempts in a lab with Wazuh and DFIR-IRIS.",
   "inLanguage": "en",
   "datePublished": "2025-05-23",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/",
   "mainEntityOfPage": "https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,38 +84,38 @@
       <p class="label eyebrow">DFIR</p>
       <h1>Analysing a Multi-Stage Attack Attempt with DFIR-IRIS and Wazuh</h1>
       <p class="post__sub">Rebuilding reconnaissance, password guessing and web attack steps from a single source using the alerts.</p>
-      <p class="post__meta label"><time datetime="2025-05-23">23 May 2025</time> · 3 min read</p>
+      <p class="post__meta label">4 min read</p>
     </header>
     <div class="post__body">
-      <p>This post walks through a multi-stage attack attempt I staged in a lab and how it showed up in Wazuh and DFIR-IRIS. From an attacker machine I ran a port scan, a directory scan, FTP/SSH password guessing and SQL injection attempts, then reviewed the resulting alerts in Wazuh and IRIS as an analyst would.</p>
+      <p>Looking at alerts one at a time in a SIEM is easy. The hard part is joining scattered alerts from the same source and telling, in order, what the attacker was trying to do. In this exercise I staged a multi-stage attack attempt in my own lab, then analysed the resulting alerts in Wazuh and DFIR-IRIS.</p>
       <h2>Lab setup</h2>
-      <ul><li><b>Wazuh server:</b> the official Wazuh OVA (based on Amazon Linux 2023). Log collection, rule matching and alerting.</li><li><b>Ubuntu 22.04 agent (192.168.0.28):</b> DVWA on Apache, plus FTP and SSH. Wazuh agent and Suricata installed.</li><li><b>DFIR-IRIS:</b> on a separate Ubuntu 22.04 machine, receiving Wazuh alerts for alert and case management.</li><li><b>Attacker:</b> Kali Linux (192.168.0.47).</li></ul>
-      <p>Tools: Nmap for port and service discovery, dirsearch for web directories, a password-guessing tool for FTP/SSH, and both a manual payload and sqlmap for SQL injection.</p>
+      <ul><li><b>Wazuh server:</b> the official Wazuh OVA, based on Amazon Linux 2023. Log collection, rule matching and alerting happen here.</li><li><b>Ubuntu 22.04 agent, 192.168.0.28:</b> DVWA on Apache, plus FTP and SSH. The Wazuh agent and Suricata are installed.</li><li><b>DFIR-IRIS:</b> on a separate Ubuntu 22.04 machine, receiving Wazuh alerts. I use it for alert and case management.</li><li><b>Attacker:</b> Kali Linux, 192.168.0.47.</li></ul>
+      <p>On the attacking side I used Nmap for port and service discovery, a password-guessing tool for FTP and SSH, dirsearch for web directories, and for SQL injection first a payload I typed by hand and then sqlmap.</p>
       <h2>Attack steps and the alerts they produced</h2>
       <h3>1. Port scan</h3>
-      <p>The Nmap scan showed FTP, SSH and HTTP open. Suricata caught the Nmap Scripting Engine User-Agent and the SSH scan; Wazuh surfaced them under rule 86601 (Suricata alert).</p>
+      <p>It all started with Nmap. The scan showed FTP, SSH and HTTP open. Suricata recognised the User-Agent sent by Nmap's scripting engine and the SSH scan, and Wazuh surfaced these Suricata alerts under rule 86601. Error codes also appeared on the web server in the same time window.</p>
       <figure><img src="/assets/img/yazilar/dfir-iris/01.webp" width="877" height="542" alt="Suricata Nmap Scripting Engine and web server 400 alerts in Wazuh" loading="lazy" decoding="async"><figcaption>Suricata's Nmap alerts alongside web server error codes.</figcaption></figure>
-      <h3>2. Directory scan</h3>
-      <p>dirsearch sends many requests in a short time, so Apache logged a run of 400 responses (31101). Suricata separately flagged requests for hidden files (e.g. <code>.env</code>, <code>sftp.json</code>).</p>
-      <figure><img src="/assets/img/yazilar/dfir-iris/02.webp" width="839" height="420" alt="Web server 400 error code and Suricata hidden file request alerts" loading="lazy" decoding="async"><figcaption>400 codes during the directory scan and Suricata's hidden-file alerts.</figcaption></figure>
-      <h3>3. FTP and SSH password guessing</h3>
-      <p>SSH attempts appeared as <code>sshd: authentication failed</code> (5760); FTP attempts appeared through Suricata's "ET SCAN Potential FTP Brute-Force attempt" signature. No login succeeded.</p>
+      <h3>2. FTP and SSH password guessing</h3>
+      <p>Once I knew which services were open, I tried passwords against FTP and SSH. The SSH side appeared in Wazuh as <code>sshd: authentication failed</code>, rule 5760. The FTP attempts were caught on the network by Suricata's "ET SCAN Potential FTP Brute-Force attempt" signature. No login succeeded.</p>
       <figure><img src="/assets/img/yazilar/dfir-iris/03.webp" width="401" height="406" alt="sshd authentication failed alerts, rule 5760" loading="lazy" decoding="async"><figcaption>SSH password attempts.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/dfir-iris/04.webp" width="745" height="98" alt="Suricata FTP brute-force alerts" loading="lazy" decoding="async"><figcaption>FTP password attempts seen by Suricata.</figcaption></figure>
+      <h3>3. Directory scan</h3>
+      <p>Next I scanned the web server's directories with dirsearch. The tool sends many requests in a short time, so Apache logged a run of 400 responses and Wazuh flagged them with rule 31101. Suricata separately caught requests for hidden files such as <code>.env</code> and <code>sftp.json</code>. On a real server these files can hold passwords or keys, which is why attackers look for them first.</p>
+      <figure><img src="/assets/img/yazilar/dfir-iris/02.webp" width="839" height="420" alt="Web server 400 error code and Suricata hidden file request alerts" loading="lazy" decoding="async"><figcaption>400 codes during the directory scan and Suricata's hidden-file alerts.</figcaption></figure>
       <h3>4. SQL injection attempts</h3>
-      <p>I first sent <code>&#x27; or 1=1-- -</code> manually to DVWA's SQLi page, then ran sqlmap. Wazuh raised 31164 (SQL injection attempt) for the single request and 31152 (level 10) for many attempts from the same source. These alerts also reached IRIS.</p>
+      <p>In the last step I first sent <code>&#x27; or 1=1-- -</code> by hand to DVWA's SQLi page, then ran sqlmap. Wazuh raised rule 31164, "SQL injection attempt", for the single request and the level 10 rule 31152 for many attempts from the same source. These alerts also reached IRIS, where I could see the rule, the MITRE mapping and the full log line on one screen.</p>
       <figure><img src="/assets/img/yazilar/dfir-iris/05.webp" width="1030" height="395" alt="SQL injection attempt alert in DFIR-IRIS, rule 31164" loading="lazy" decoding="async"><figcaption>A single SQLi attempt in IRIS: rule, MITRE mapping and full log.</figcaption></figure>
-      <figure><img src="/assets/img/yazilar/dfir-iris/06.webp" width="960" height="595" alt="Multiple SQL injection attempts alert and general info in DFIR-IRIS" loading="lazy" decoding="async"><figcaption>Multiple SQLi attempts from the same source IP (31152) and the alert's Wazuh source.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/dfir-iris/06.webp" width="960" height="595" alt="Multiple SQL injection attempts alert and general info in DFIR-IRIS" loading="lazy" decoding="async"><figcaption>Multiple SQLi attempts from the same source IP, 31152, and the alert's Wazuh source.</figcaption></figure>
       <h2>Analysis</h2>
-      <p>All activity came from a single source, 192.168.0.47. The timeline follows a familiar reconnaissance → access attempt → web attack pattern:</p>
+      <p>Sorting the alerts in IRIS by source IP made the picture clear: all activity came from a single address, 192.168.0.47. The timeline followed a familiar pattern of reconnaissance, access attempts and a web attack:</p>
       <ol><li>Port discovery with Nmap: FTP, SSH and HTTP open.</li><li>Password guessing against FTP and SSH: no successful login.</li><li>Directory scan with dirsearch: application paths found.</li><li>SQL injection attempts: alerts in Wazuh and IRIS.</li></ol>
-      <p>A correction: in my original report I described the SQLi attempt as "unsuccessful". Looking at the logs again, the manual request returned 200 and some sqlmap requests returned 302. A 200 only shows the request was processed; these logs alone can't tell whether the query returned data. DVWA is intentionally vulnerable, so "detected" is accurate here and "blocked" is not. There was no WAF or active response blocking anything.</p>
-      <h2>Response (within the lab)</h2>
-      <ul><li>I correlated the alerts under one source IP in IRIS and reviewed them as a single case.</li><li>Because this was a lab, blocking the source IP and closing the case were manual steps, a simplified rehearsal of a real response process.</li><li>I saw no alerts for new users, unexpected processes or file changes on the target.</li></ul>
+      <p>I need to correct something here. In my original report I called the SQLi attempt "unsuccessful". Looking at the logs again, the manual request returned 200 and some sqlmap requests returned 302. A 200 only says the request was processed; these logs cannot tell whether the query returned data. DVWA is deliberately vulnerable, and there was no WAF or active response blocking anything. So the accurate word is "detected", not "blocked".</p>
+      <h2>Response within the lab</h2>
+      <ul><li>I correlated the alerts under one source IP in IRIS and reviewed them as a single case.</li><li>After the analysis I quarantined the suspicious IP address and closed the case by merging it with similar earlier incidents.</li><li>I saw no alerts pointing to new users, unexpected processes or file changes on the target.</li></ul>
       <h2>Recommendations</h2>
-      <ul><li>Strong passwords for FTP and SSH, key-only SSH where possible, and SFTP instead of FTP.</li><li>A WAF in front of the web application and parameterised queries in the code.</li><li>A correlation rule or active response for the scan + password guessing + web attack chain from one source.</li><li>Keeping IDS signatures and Wazuh rules up to date.</li></ul>
+      <ul><li>Strong passwords for FTP and SSH, key-only SSH where possible, and SFTP instead of FTP.</li><li>A WAF in front of the web application and parameterised queries in the code.</li><li>A correlation rule or active response for a scan, password guessing and web attack chain from one source.</li><li>Keeping IDS signatures and Wazuh rules up to date.</li></ul>
       <h2>Takeaways</h2>
-      <p>This exercise let me see the same attacker activity from the network side (Suricata) and the host/application side (Wazuh) at the same time. The main lesson was to separate "an attack was attempted" from "an attack succeeded" carefully, based on what the logs actually show.</p>
+      <p>What this exercise gave me most was seeing the same attacker activity side by side, from the network through Suricata and from the host and application logs through Wazuh. The real lesson was to tell carefully, from the logs, whether an alert says "an attack was attempted" or "an attack succeeded". That is exactly where my original report went wrong.</p>
     </div>
     <footer class="post__foot">
       <a class="more" href="/en/#writing">← All writing</a>

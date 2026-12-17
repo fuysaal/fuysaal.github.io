@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "SSH, sudo and web tests against an Ubuntu server in a lab, sending the logs to Splunk and a scheduled SPL alert for each scenario.",
   "inLanguage": "en",
   "datePublished": "2025-08-31",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/",
   "mainEntityOfPage": "https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,71 +84,59 @@
       <p class="label eyebrow">Splunk</p>
       <h1>Alert Scenarios on an Ubuntu Server with Splunk</h1>
       <p class="post__sub">Building simple Splunk alerts from auth.log and Apache logs for SSH, sudo, SQLi, XSS and directory scanning.</p>
-      <p class="post__meta label"><time datetime="2025-08-31">31 August 2025</time> · 4 min read</p>
+      <p class="post__meta label">5 min read</p>
     </header>
     <div class="post__body">
-      <p>In this lab I ran controlled tests against an Ubuntu server, sent its logs to Splunk and wrote a scheduled alert for each scenario. The goal wasn't the attack itself but to see how each event looks in the logs and how a simple SPL search can turn it into an alert. No files or services on the system were changed during testing.</p>
+      <p>Before you write an alert rule, you need to know exactly how the event you want to catch looks in the logs. I ran controlled tests against an Ubuntu server in my own lab, sent the logs to Splunk and wrote a scheduled alert for each scenario. The attack itself was not the point. I wanted to see which log lines each event produces and how a simple SPL search can turn it into an alert. No files or services on the system were changed during testing.</p>
       <h2>Test setup</h2>
-      <ul><li><b>Server:</b> Ubuntu 22.04 LTS (192.168.0.27), SSH and Apache with its default page.</li><li><b>Test machine:</b> appears in the logs as 192.168.0.10.</li><li><b>Log flow:</b> <code>/var/log/auth.log</code> → <code>main</code> index (SSH and sudo); <code>/var/log/apache2/access.log</code> → <code>apache2_web_logs</code> index.</li></ul>
-      <p>Each alert is a scheduled (cron) search with the condition "number of results greater than 0"; triggered alerts collect in the Triggered Alerts panel.</p>
+      <ul><li><b>Server:</b> Ubuntu 22.04 LTS, 192.168.0.27, running SSH and Apache with its default page.</li><li><b>Test machine:</b> appears in the logs as 192.168.0.10.</li><li><b>Log flow:</b> <code>/var/log/auth.log</code> goes to the <code>main</code> index for SSH and sudo, and <code>/var/log/apache2/access.log</code> goes to the <code>apache2_web_logs</code> index for the web.</li></ul>
+      <p>Each alert is a search scheduled with cron. The condition is simple: if the number of results is greater than zero, the alert fires. Fired alerts collect in Splunk's Triggered Alerts panel, so I can follow which scenario fired and when from one place.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/01.webp" width="1400" height="350" alt="Splunk alert list" loading="lazy" decoding="async"><figcaption>The alerts I created for this exercise.</figcaption></figure>
-      <h2>Scenarios</h2>
+      <h2>Server-side scenarios</h2>
       <h3>1. SSH password guessing</h3>
-      <p><b>Goal:</b> See unauthorised access attempts.</p>
-      <p><b>Method:</b> I entered many wrong passwords for one user over SSH.</p>
+      <p>I started with the most common case: entering wrong passwords for one user over SSH, again and again. I wanted to see what trace an unauthorised access attempt leaves in auth.log.</p>
       <pre><code>index=main source=&quot;/var/log/auth.log&quot; &quot;authentication failures&quot;</code></pre>
-      <p><b>Observed:</b> PAM's "more authentication failures" lines piled up quickly and the alert fired.</p>
-      <p><b>Recommendation:</b> Temporary IP bans with Fail2Ban, no root login over SSH, key-only login where possible.</p>
+      <p>PAM's "more authentication failures" lines piled up quickly and the alert fired. On a real server the answer is temporary IP bans with Fail2Ban, no root login over SSH and key-only login where possible.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/02.webp" width="912" height="361" alt="Splunk SSH brute force alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/03.webp" width="1166" height="560" alt="Splunk SSH brute force results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
-      <h3>2. Non-existent users (user enumeration)</h3>
-      <p><b>Goal:</b> See an attacker trying to find valid usernames.</p>
-      <p><b>Method:</b> I ran Hydra with a username list and a fixed password:</p>
+      <h3>2. Non-existent users</h3>
+      <p>Attackers often try first to find out which usernames are valid. To mimic that I gave Hydra a list of usernames and a fixed password. The alert's search is in the same block:</p>
       <pre><code>hydra -L userenum.txt -p parola ssh://192.168.0.27
 
 index=main source=&quot;/var/log/auth.log&quot; &quot;invalid user&quot;</code></pre>
-      <p><b>Observed:</b> <code>Invalid user</code> records appeared for users that don't exist and the alert fired.</p>
-      <p><b>Recommendation:</b> Review suspicious source IPs and block them at the firewall if needed.</p>
+      <p>Every user that does not exist produced an <code>Invalid user</code> line in auth.log and the alert fired. When you see this pattern, reviewing the source IP and blocking it at the firewall if needed is a sensible first step.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/04.webp" width="1303" height="557" alt="Splunk unknown user alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/05.webp" width="990" height="241" alt="Splunk unknown user results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
       <h3>3. Unauthorised sudo attempts</h3>
-      <p><b>Goal:</b> See commands that need root being tried with a wrong password.</p>
-      <p><b>Method:</b> As a test user I ran commands like <code>sudo cat /etc/shadow</code> with the wrong password.</p>
+      <p>The third scenario looked at privilege escalation attempts. As a test user I ran commands that need root, such as <code>sudo cat /etc/shadow</code>, with the wrong password.</p>
       <pre><code>index=main &quot;sudo:&quot; &quot;incorrect password attempts&quot;</code></pre>
-      <p><b>Observed:</b> sudo logged "3 incorrect password attempts" together with the command that was attempted.</p>
-      <p><b>Recommendation:</b> Review sudo rights and notify on repeated attempts.</p>
+      <p>sudo logged "3 incorrect password attempts" together with the command that was attempted. That detail is valuable because it shows directly who tried to reach which file. The answer is reviewing sudo rights regularly and notifying on repeated attempts.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/06.webp" width="926" height="543" alt="Splunk sudo abuse alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/07.webp" width="1269" height="195" alt="Splunk sudo abuse results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
       <h2>Web side</h2>
-      <p>The target here was Apache's default static page. So these tests were not vulnerability checks; they show requests carrying attack patterns appearing in the access log and being turned into alerts.</p>
+      <p>For the web tests the target was Apache's default static page, so I was not testing a vulnerability here. The goal was to show how requests carrying attack patterns appear in the access log and how they become alerts.</p>
       <h3>4. SQL injection pattern</h3>
-      <p><b>Goal:</b> Catch requests carrying an SQLi payload in the logs.</p>
-      <p><b>Method:</b> I sent an SQLi payload in a URL parameter: <code>/?id=1&#x27; OR &#x27;1&#x27;=&#x27;1</code></p>
+      <p>I sent a classic SQLi payload in a URL parameter: <code>/?id=1&#x27; OR &#x27;1&#x27;=&#x27;1</code>. Apache logs the request URL-encoded, so I wrote the search against the encoded form.</p>
       <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; &quot;/?id=1%27%20OR%20%271%27=%271&quot;</code></pre>
-      <p><b>Observed:</b> The URL-encoded payload showed up in the access log and the alert fired. The search only matches this exact payload; it would miss SQLi written differently.</p>
-      <p><b>Recommendation:</b> Parameterised queries and input validation in the application; broader patterns for detection rather than one payload.</p>
+      <p>The payload showed up in the access log and the alert fired. The weakness of this search is obvious, though: it only looks for this exact payload and would miss SQLi written differently. The application needs parameterised queries and input validation, and detection needs broader patterns than a single payload.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/08.webp" width="884" height="428" alt="Splunk SQLi alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/09.webp" width="1383" height="252" alt="Splunk SQLi results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
       <h3>5. XSS pattern</h3>
-      <p><b>Goal:</b> Catch requests carrying a script in the logs.</p>
-      <p><b>Method:</b> I sent <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> in a URL parameter.</p>
+      <p>With the same approach I sent <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> in a URL parameter.</p>
       <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; &quot;/?search=%3Cscript%3Ealert(1)%3C/script%3E&quot;</code></pre>
-      <p><b>Observed:</b> The payload showed up in the access log and the alert fired. As with SQLi, this search depends on one payload.</p>
-      <p><b>Recommendation:</b> Output encoding, input validation and broader detection patterns.</p>
+      <p>The payload showed up in the access log and the alert fired. As with SQLi, this search depends on one payload. The application needs output encoding and input validation, and detection needs broader patterns.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/10.webp" width="888" height="545" alt="Splunk XSS alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/11.webp" width="1400" height="369" alt="Splunk XSS results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
       <h3>6. Directory scan</h3>
-      <p><b>Goal:</b> See a search for hidden directories and files.</p>
-      <p><b>Method:</b> I scanned with dirsearch: <code>dirsearch -u http://192.168.0.27</code></p>
+      <p>In the last scenario I searched for hidden directories and files with dirsearch: <code>dirsearch -u http://192.168.0.27</code></p>
       <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; 404</code></pre>
-      <p><b>Observed:</b> Many 404 records from one source appeared in a short time and the alert fired. Because the search counts every 404, a real environment would need a threshold by source IP and time window.</p>
-      <p><b>Recommendation:</b> Remove unneeded directories and files; apply access control.</p>
+      <p>Many 404 records from one source appeared in a short time and the alert fired. Because this search counts every 404, it would fire constantly in a real environment. A threshold by source IP and time window is a must. On the server side, unneeded directories and files should be removed and access control applied.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/12.webp" width="891" height="560" alt="Splunk directory search alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/13.webp" width="1400" height="284" alt="Splunk directory search results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
       <h2>Summary</h2>
-      <ul><li><b>SSH password guessing:</b> auth.log → unauthorised access risk.</li><li><b>Non-existent users:</b> auth.log → username discovery.</li><li><b>Unauthorised sudo:</b> auth.log → privilege escalation attempt.</li><li><b>SQLi / XSS pattern:</b> Apache access log → web application attack.</li><li><b>Directory scan:</b> Apache access log → reconnaissance.</li></ul>
+      <ul><li><b>SSH password guessing:</b> visible in auth.log, points to unauthorised access risk.</li><li><b>Non-existent users:</b> visible in auth.log, points to username discovery.</li><li><b>Unauthorised sudo:</b> visible in auth.log, points to a privilege escalation attempt.</li><li><b>SQLi and XSS patterns:</b> visible in the Apache access log, point to a web application attack.</li><li><b>Directory scan:</b> visible in the Apache access log, points to reconnaissance.</li></ul>
       <h2>What I learned</h2>
-      <ul><li>Which lines in auth.log and the Apache logs represent each event.</li><li>That alerts built on plain text searches are easy but brittle: searches tied to one payload miss variations, and a search that counts every 404 is noisy.</li><li>That the next step is to tie searches to thresholds with <code>stats count by</code> source IP and a time window.</li></ul>
+      <ul><li>Exactly which lines in auth.log and the Apache logs represent each event.</li><li>That alerts built on plain text searches are easy but brittle. Searches tied to one payload miss variations, and a search that counts every 404 is noisy.</li><li>That the next step is tying the searches to a threshold with <code>stats count by</code> source IP and a time window.</li></ul>
     </div>
     <footer class="post__foot">
       <a class="more" href="/en/#writing">← All writing</a>

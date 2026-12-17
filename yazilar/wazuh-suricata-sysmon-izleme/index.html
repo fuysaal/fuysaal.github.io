@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "Lab ortamında Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows makinelerin izlenmesi: web saldırıları, parola denemeleri, RDP ve hesap olayları için oluşan uyarılar.",
   "inLanguage": "tr",
   "datePublished": "2025-04-26",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/",
   "mainEntityOfPage": "https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,66 +84,66 @@
       <p class="label eyebrow">SIEM · IDS</p>
       <h1>Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme</h1>
       <p class="post__sub">Host logları ve ağ trafiğini birlikte izleyip hangi senaryonun hangi uyarıyı ürettiğini incelemek.</p>
-      <p class="post__meta label"><time datetime="2025-04-26">26 Nisan 2025</time> · 4 dk okuma</p>
+      <p class="post__meta label">5 dk okuma</p>
     </header>
     <div class="post__body">
-      <p>Bu, Wazuh ile yaptığım ilk kapsamlı lab çalışmalarından biri. Ubuntu ve Windows makinelere ajan kurup Ubuntu tarafına Suricata, Windows tarafına Sysmon ekledim; ardından web, parola denemesi ve Windows hesap senaryoları çalıştırıp hangi uyarıların oluştuğunu inceledim.</p>
+      <p>Bu, Wazuh ile yaptığım ilk kapsamlı lab çalışmalarından biri. Amacım bir izleme ortamı kurup üzerinde saldırı senaryoları denemekti. Bunun için Ubuntu ve Windows makinelere Wazuh ajanı kurdum, Ubuntu tarafına ağ trafiği için Suricata, Windows tarafına da ayrıntılı süreç kayıtları için Sysmon ekledim. Ardından web, parola denemesi ve Windows hesap senaryoları çalıştırıp hangi uyarıların oluştuğunu tek tek inceledim.</p>
       <h2>Ortam</h2>
-      <ul><li><b>Wazuh sunucusu:</b> resmi OVA imajı (Amazon Linux 2023 tabanlı; Wazuh manager, indexer, dashboard ve Filebeat hazır geliyor). Kurulumu çok hızlandırdı.</li><li><b>Ubuntu 22.04 ajanı:</b> Apache üzerinde DVWA, SSH ve FTP; ağ trafiği için Suricata IDS. Suricata uyarıları Wazuh ajanıyla sunucuya gidiyor.</li><li><b>Windows 10 ajanı (192.168.0.39):</b> Sysmon ve Wazuh ajanı. Windows olay günlükleri ve Sysmon kayıtları sunucuya iletiliyor.</li><li><b>Saldırgan:</b> Kali Linux (192.168.0.47).</li></ul>
+      <ul><li><b>Wazuh sunucusu:</b> Resmi OVA imajı, Amazon Linux 2023 tabanlı. Manager, indexer, dashboard ve Filebeat hazır geliyor, bu da kurulumu ciddi şekilde hızlandırdı.</li><li><b>Ubuntu 22.04 ajanı:</b> Apache üzerinde DVWA, SSH ve FTP çalışıyor. Ağ trafiğini Suricata IDS izliyor ve uyarıları Wazuh ajanı üzerinden sunucuya gidiyor.</li><li><b>Windows 10 ajanı, 192.168.0.39:</b> Sysmon ve Wazuh ajanı kurulu. Windows olay günlükleri ve Sysmon kayıtları sunucuya iletiliyor.</li><li><b>Saldırgan:</b> Kali Linux, 192.168.0.47.</li></ul>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/01.webp" width="1400" height="728" alt="Wazuh genel bakış paneli" loading="lazy" decoding="async"><figcaption>Wazuh dashboard genel görünümü.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/02.webp" width="1400" height="718" alt="Wazuh&#x27;ta Ubuntu ajanı paneli" loading="lazy" decoding="async"><figcaption>Ubuntu ajanının paneli.</figcaption></figure>
       <h2>Ubuntu: web senaryoları</h2>
       <h3>SQL injection</h3>
-      <p>DVWA üzerinde SQLi denemeleri Wazuh'ta 31103 (SQL injection attempt) ve aynı kaynaktan çoklu denemeler için 31152 olarak göründü.</p>
+      <p>DVWA üzerinde yaptığım SQLi denemeleri Wazuh'ta 31103 numaralı "SQL injection attempt" kuralıyla göründü. Aynı kaynaktan art arda deneme gelince 31152 devreye girdi ve olayı tek bir yüksek seviyeli uyarıda topladı.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/03.webp" width="539" height="274" alt="SQL injection attempt uyarıları, 31103 ve 31152" loading="lazy" decoding="async"><figcaption>SQLi uyarıları.</figcaption></figure>
       <h3>XSS</h3>
-      <p>XSS isteği için Wazuh 31106, Suricata da URI'de script etiketi imzasıyla uyarı üretti.</p>
+      <p>XSS isteği için iki taraf da konuştu: Wazuh web loglarından 31106 uyarısını üretti, Suricata da URI'de script etiketi gördüğü için ağ tarafında ayrı bir uyarı verdi.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/04.webp" width="717" height="72" alt="XSS için Wazuh 31106 ve Suricata uyarısı" loading="lazy" decoding="async"><figcaption>XSS uyarıları.</figcaption></figure>
       <h3>Command injection</h3>
-      <p>DVWA'nın komut çalıştırma sayfasında <code>id</code> ve <code>whoami</code> gibi komutlar denedim. Burada uyarıyı Wazuh'un web kurallarından çok Suricata verdi: "Output of id command from HTTP server" imzası, sunucunun yanıtında <code>id</code> çıktısını gördüğü için tetiklendi. Bu, komutun gerçekten çalıştığına dair güçlü bir işaret.</p>
+      <p>DVWA'nın komut çalıştırma sayfasında <code>id</code> ve <code>whoami</code> gibi komutlar denedim. Uyarıyı Wazuh'un web kurallarından çok Suricata verdi. "Output of id command from HTTP server" imzası, sunucunun yanıtında <code>id</code> komutunun çıktısını gördüğü için tetiklendi. Yani Suricata isteğe değil yanıta bakarak alarm verdi ve bu, komutun gerçekten çalıştığına dair güçlü bir işaret.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/05.webp" width="777" height="45" alt="Suricata id command output ve whoami uyarıları" loading="lazy" decoding="async"><figcaption>Command injection'ı ağ tarafında Suricata yakaladı.</figcaption></figure>
       <h2>Ubuntu: parola denemeleri ve ağ</h2>
       <h3>SSH</h3>
-      <p>Çok sayıda hatalı SSH girişi Wazuh'ta 5760 ve brute force eşiği aşılınca 5763 olarak göründü.</p>
+      <p>Çok sayıda hatalı SSH girişi Wazuh'ta önce tek tek 5760 olarak göründü. Brute force eşiği aşılınca 5763 uyarısı geldi.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/06.webp" width="668" height="420" alt="sshd authentication failed ve brute force uyarıları" loading="lazy" decoding="async"><figcaption>SSH denemeleri.</figcaption></figure>
       <h3>FTP</h3>
-      <p>FTP denemeleri hem host tarafında PAM kayıtları (5503, çoklu deneme için 5551) hem ağ tarafında Suricata'nın FTP brute-force imzasıyla göründü. Aynı olayı iki farklı kaynaktan görmek, ikisinin birbirini doğrulaması açısından faydalı.</p>
-      <figure><img src="/assets/img/yazilar/wazuh-suricata/07.webp" width="857" height="325" alt="Suricata FTP brute-force ve PAM login failed uyarıları" loading="lazy" decoding="async"><figcaption>FTP denemeleri: Suricata + PAM.</figcaption></figure>
+      <p>FTP denemeleri iki farklı yerden göründü. Host tarafında PAM kayıtları 5503, çoklu deneme için de 5551 uyarısını üretti. Ağ tarafında ise Suricata'nın FTP brute-force imzası tetiklendi. Aynı olayı iki bağımsız kaynaktan görmek, birinin diğerini doğrulaması açısından çok değerli.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/07.webp" width="857" height="325" alt="Suricata FTP brute-force ve PAM login failed uyarıları" loading="lazy" decoding="async"><figcaption>FTP denemeleri: Suricata ve PAM birlikte.</figcaption></figure>
       <h3>ICMP ping testi</h3>
-      <p>Başka bir makineden ping atarak Suricata'nın ICMP trafiğini de raporladığını gördüm. Bu bir saldırı değil; düşük seviyeli bilgi uyarısı.</p>
+      <p>Başka bir makineden ping atarak Suricata'nın ICMP trafiğini de raporladığını gördüm. Bu bir saldırı değil, düşük seviyeli bir bilgi uyarısı. Ama ortamda kimin kimi yokladığını görmek için faydalı.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/08.webp" width="739" height="420" alt="Suricata GPL ICMP_INFO PING uyarıları" loading="lazy" decoding="async"><figcaption>ICMP ping uyarıları.</figcaption></figure>
       <h2>Diğer uyarılar</h2>
-      <h3>Zafiyet tespiti (CVE)</h3>
-      <p>İlk raporumda bunu "güvensiz paket indirimi" diye yorumlamıştım; doğrusu, Wazuh'un Vulnerability Detection modülünün kurulu paketleri (burada php8.1 paketleri) bilinen CVE'lerle eşleştirip ürettiği uyarılar (23505/23506). Suricata ile ilgisi yok.</p>
+      <h3>Zafiyet tespiti</h3>
+      <p>Bu uyarıları ilk raporumda "güvensiz paket indirimi" diye yorumlamıştım ve yanılmışım. Aslında bunlar Wazuh'un Vulnerability Detection modülünün ürettiği 23505 ve 23506 uyarıları. Modül, kurulu paketleri, burada php8.1 paketlerini, bilinen CVE'lerle eşleştiriyor. Suricata ile hiçbir ilgileri yok.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/09.webp" width="657" height="420" alt="Wazuh vulnerability detection CVE uyarıları" loading="lazy" decoding="async"><figcaption>Kurulu paketler için CVE eşleşmeleri.</figcaption></figure>
       <h3>Paket yönetimi trafiği</h3>
-      <p>Sistem güncellemesi sırasında Suricata "ET POLICY GNU/Linux APT User-Agent" uyarıları üretti. Bunlar bir tehdit değil, ağda paket yöneticisi trafiği olduğunu gösteren politika/bilgi uyarıları.</p>
+      <p>Sistem güncellemesi sırasında Suricata "ET POLICY GNU/Linux APT User-Agent" uyarıları üretti. Bunlar tehdit değil. Ağda paket yöneticisi trafiği olduğunu söyleyen politika uyarıları. Gerçek bir ortamda bunları ayırt edebilmek, analistin vaktini doğru yere harcaması için önemli.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/10.webp" width="1117" height="420" alt="Suricata ET POLICY APT User-Agent uyarıları" loading="lazy" decoding="async"><figcaption>APT trafiği için bilgi uyarıları.</figcaption></figure>
       <h3>Tarama</h3>
-      <p>Suricata ayrıca FTP ve SSH port taramalarını ve libssh tabanlı sık SSH bağlantılarını işaretledi.</p>
+      <p>Suricata ayrıca FTP ve SSH port taramalarını ve libssh tabanlı sık SSH bağlantılarını da işaretledi.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/11.webp" width="1035" height="420" alt="Suricata FTP/SSH tarama uyarıları" loading="lazy" decoding="async"><figcaption>Tarama uyarıları.</figcaption></figure>
       <h3>400 kodları</h3>
-      <p>Art arda 400 (Bad Request) yanıtları 31101 kuralıyla göründü. 400, isteğin hatalı biçimlendirildiğini gösterir (kaynak bulunamadı 404'tür). Kısa sürede çok sayıda 400 ve 404, otomatik tarama veya dizin gezinme denemesine işaret edebilir.</p>
+      <p>Art arda gelen 400 Bad Request yanıtları 31101 kuralıyla göründü. 400, isteğin hatalı biçimlendirildiğini gösterir. Kaynağın bulunamaması ise 404'tür. Kısa sürede çok sayıda 400 ve 404 görmek, otomatik bir taramaya ya da dizin gezinme denemesine işaret edebilir.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/12.webp" width="575" height="420" alt="Web server 400 error code uyarıları, 31101" loading="lazy" decoding="async"><figcaption>400 kodları.</figcaption></figure>
       <h3>200 dönen web saldırısı</h3>
-      <p>31106, saldırı kalıbı taşıyan bir isteğe sunucunun 200 döndüğünü söyler. Bu, isteğin işlendiğini gösterir; saldırının başarılı olduğunu tek başına kanıtlamaz, ama ilk bakılması gereken uyarılardan biridir.</p>
+      <p>31106, saldırı kalıbı taşıyan bir isteğe sunucunun 200 döndüğünü söyler. Bu yalnızca isteğin işlendiğini gösterir, saldırının başarılı olduğunu tek başına kanıtlamaz. Yine de ilk bakılması gereken uyarılardan biri.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/13.webp" width="669" height="99" alt="A web attack returned code 200 uyarıları, 31106" loading="lazy" decoding="async"><figcaption>31106 uyarıları.</figcaption></figure>
       <h3>Yetkisiz sudo</h3>
-      <p>sudoers'ta olmayan bir kullanıcının sudo denemesi 5405 olarak göründü.</p>
+      <p>sudoers dosyasında olmayan bir kullanıcının sudo denemesi 5405 numaralı kuralla göründü.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/14.webp" width="670" height="60" alt="Unauthorized user attempted to use sudo, 5405" loading="lazy" decoding="async"><figcaption>Yetkisiz sudo denemesi.</figcaption></figure>
       <h2>Windows: RDP ve hesap olayları</h2>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/15.webp" width="1400" height="690" alt="Wazuh&#x27;ta Windows ajanı paneli" loading="lazy" decoding="async"><figcaption>Windows ajanının paneli.</figcaption></figure>
       <h3>RDP parola denemesi</h3>
-      <p>Kali'den RDP'ye parola denemeleri yaptım. Wazuh 60122 (logon failure), çoklu başarısızlık için 60204 ve 60115 ("User account locked out") üretti. Test sırasında hesabın kilitlenmesinin nedeni bu son uyarı: Windows'ta hesap kilitleme politikası devreye girmiş. İlk raporumda bunu sistemin aşırı yüklenmesine bağlamıştım; loglar politikanın çalıştığını gösteriyor.</p>
+      <p>Kali'den Windows makinenin RDP servisine parola denemeleri yaptım. Wazuh başarısız girişler için 60122, çoklu başarısızlık için 60204 ve son olarak 60115 numaralı "User account locked out" uyarısını üretti. Test sırasında hesabın neden kilitlendiğini de bu son uyarı açıklıyor: Windows'un hesap kilitleme politikası devreye girmişti. İlk raporumda olası nedenler arasında sistemin aşırı yüklenmesini de saymıştım. Loglar ise politikanın tam olarak tasarlandığı gibi çalıştığını gösteriyor.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/16.webp" width="779" height="395" alt="RDP logon failure ve account locked out uyarıları" loading="lazy" decoding="async"><figcaption>RDP denemeleri ve hesap kilitlenmesi.</figcaption></figure>
       <h3>Başarılı RDP bağlantısı</h3>
-      <p>Testten sonra normal bir RDP bağlantısı yaptım. Wazuh RDP oturumunu (92653), yeni oturuma özel yetki atanmasını (67028) ve NTLM ile uzak oturum açılışı için "possible pass-the-hash" uyarısını (92657) gösterdi. Bu son uyarı burada meşru bir bağlantıya ait; kural, NTLM ile RDP girişlerinin doğrulanmasını istiyor. Gerçek ortamda kaynağın beklenen bir yönetici makinesi olup olmadığına bakılmalı.</p>
+      <p>Testten sonra normal bir RDP bağlantısı yaptım ve meşru bir girişin nasıl iz bıraktığına baktım. Wazuh RDP oturumunu 92653, yeni oturuma atanan özel yetkileri 67028 ile gösterdi. NTLM ile açılan uzak oturum için de 92657 numaralı "possible pass-the-hash" uyarısı geldi. Bu uyarı burada meşru bir bağlantıya ait. Kural, NTLM ile yapılan RDP girişlerinin doğrulanmasını istiyor. Gerçek bir ortamda sorulacak soru, bağlantının beklenen bir yönetici makinesinden gelip gelmediği.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/17.webp" width="1400" height="287" alt="RDP logon, special privileges ve NTLM pass-the-hash uyarıları" loading="lazy" decoding="async"><figcaption>Meşru RDP bağlantısının bıraktığı izler.</figcaption></figure>
       <h3>Yeni kullanıcı ve admin grubu</h3>
-      <p>Son olarak yeni bir yerel kullanıcı oluşturup Administrators grubuna ekledim. Wazuh kullanıcı oluşturma (60109), grup değişikliği (60170, 60160) ve <code>net.exe</code> ile hesap keşfi (92039) uyarılarını üretti. Bu, kalıcılık için sık kullanılan bir adımın görünür olduğunu gösteriyor.</p>
+      <p>Son olarak yeni bir yerel kullanıcı oluşturup Administrators grubuna ekledim. Wazuh kullanıcı oluşturma için 60109, grup değişikliği için 60170 ve 60160, <code>net.exe</code> ile hesap keşfi için de 92039 uyarılarını üretti. Saldırganların kalıcılık için sık kullandığı bu adımın baştan sona görünür olduğunu görmek iyiydi.</p>
       <figure><img src="/assets/img/yazilar/wazuh-suricata/18.webp" width="717" height="329" alt="User created, group changed ve net.exe discovery uyarıları" loading="lazy" decoding="async"><figcaption>Kullanıcı oluşturma ve admin grubuna ekleme.</figcaption></figure>
       <h2>Sonuç</h2>
-      <ul><li>Host logları (Wazuh) ve ağ trafiği (Suricata) birlikte daha net bir resim veriyor; command injection'ı yakalayan Suricata'ydı.</li><li>Her uyarı saldırı değil: APT User-Agent ve ICMP uyarıları bilgi amaçlı; CVE uyarıları ise yama önceliği için.</li><li>"Tespit edildi" ile "başarılı oldu" ayrımını loglara dayanarak yapmak gerekiyor; 200 yanıtı ve kilitlenen hesap gibi durumlarda ilk yorumumu sonradan düzelttim.</li><li>Bir sonraki adım olarak bu senaryoları daha az gürültülü kurallar ve korelasyonla iyileştirmek.</li></ul>
+      <ul><li>Host logları ve ağ trafiği birlikte çok daha net bir resim veriyor. Command injection'ı yakalayan Wazuh'un web kuralları değil, Suricata oldu.</li><li>Her uyarı bir saldırı değil. APT User-Agent ve ICMP uyarıları bilgi amaçlı, CVE uyarıları ise yama önceliğini belirlemek için.</li><li>"Tespit edildi" ile "başarılı oldu" arasındaki farkı loglara dayanarak koymak gerekiyor. 200 yanıtları ve kilitlenen hesap konusunda ilk yorumumu sonradan bu yüzden düzelttim.</li><li>Bir sonraki adım, bu senaryoları daha az gürültülü kurallar ve korelasyonla iyileştirmek.</li></ul>
     </div>
     <footer class="post__foot">
       <a class="more" href="/#yazilar">← Tüm yazılar</a>

@@ -38,6 +38,8 @@
 <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/main.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/assets/js/post.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -47,7 +49,7 @@
   "description": "Lab ortamında bir Ubuntu sunucuya karşı SSH, sudo ve web testleri; logların Splunk'a aktarılması ve her senaryo için SPL ile zamanlanmış alarm.",
   "inLanguage": "tr",
   "datePublished": "2025-08-31",
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-18",
   "url": "https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/",
   "mainEntityOfPage": "https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/",
   "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
@@ -82,71 +84,59 @@
       <p class="label eyebrow">Splunk</p>
       <h1>Splunk ile Ubuntu Sunucuda Alarm Senaryoları</h1>
       <p class="post__sub">auth.log ve Apache loglarından SSH, sudo, SQLi, XSS ve dizin taraması için basit Splunk alarmları kurmak.</p>
-      <p class="post__meta label"><time datetime="2025-08-31">31 Ağustos 2025</time> · 4 dk okuma</p>
+      <p class="post__meta label">4 dk okuma</p>
     </header>
     <div class="post__body">
-      <p>Bu lab çalışmasında bir Ubuntu sunucusuna karşı kontrollü testler yapıp loglarını Splunk'a aktardım ve her senaryo için zamanlanmış bir alarm yazdım. Amaç saldırının kendisi değil, aynı olayın logda nasıl göründüğünü ve basit bir SPL sorgusuyla nasıl alarma çevrilebileceğini görmekti. Testler sırasında sistemde dosya veya servis değiştirilmedi.</p>
+      <p>Bir alarm kuralı yazmadan önce, yakalamak istediğiniz olayın logda tam olarak nasıl göründüğünü bilmeniz gerekir. Kendi lab ortamımdaki bir Ubuntu sunucuya karşı kontrollü testler yaptım, logları Splunk'a aktardım ve her senaryo için zamanlanmış bir alarm yazdım. Amaç saldırının kendisi değildi. Aynı olayın logda hangi satırlarla göründüğünü ve basit bir SPL sorgusuyla nasıl alarma çevrilebileceğini görmek istedim. Testler sırasında sistemde hiçbir dosya ya da servis değiştirilmedi.</p>
       <h2>Test ortamı</h2>
-      <ul><li><b>Sunucu:</b> Ubuntu 22.04 LTS (192.168.0.27), SSH ve varsayılan sayfasıyla Apache.</li><li><b>Test makinesi:</b> loglarda 192.168.0.10 olarak görünüyor.</li><li><b>Log akışı:</b> <code>/var/log/auth.log</code> → <code>main</code> index'i (SSH ve sudo); <code>/var/log/apache2/access.log</code> → <code>apache2_web_logs</code> index'i.</li></ul>
-      <p>Her alarm zamanlanmış (cron) bir arama ve "sonuç sayısı 0'dan büyükse" koşuluyla tetikleniyor; tetiklenen alarmlar Triggered Alerts panelinde toplanıyor.</p>
+      <ul><li><b>Sunucu:</b> Ubuntu 22.04 LTS, 192.168.0.27. SSH ve varsayılan sayfasıyla Apache çalışıyor.</li><li><b>Test makinesi:</b> Loglarda 192.168.0.10 olarak görünüyor.</li><li><b>Log akışı:</b> SSH ve sudo için <code>/var/log/auth.log</code> dosyası <code>main</code> index'ine, web için <code>/var/log/apache2/access.log</code> dosyası <code>apache2_web_logs</code> index'ine gidiyor.</li></ul>
+      <p>Her alarm, cron ile zamanlanmış bir arama. Koşul basit: sonuç sayısı sıfırdan büyükse alarm tetikleniyor. Tetiklenen alarmlar Splunk'ın Triggered Alerts panelinde toplanıyor, böylece hangi senaryonun ne zaman tetiklendiğini tek yerden izleyebiliyorum.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/01.webp" width="1400" height="350" alt="Splunk alarm listesi" loading="lazy" decoding="async"><figcaption>Bu çalışma için oluşturduğum alarmlar.</figcaption></figure>
-      <h2>Senaryolar</h2>
+      <h2>Sunucu tarafı senaryolar</h2>
       <h3>1. SSH parola denemesi</h3>
-      <p><b>Amaç:</b> Yetkisiz erişim denemesini görmek.</p>
-      <p><b>Yöntem:</b> Bir kullanıcıya SSH ile çok sayıda hatalı parola girdim.</p>
+      <p>İlk olarak en sık karşılaşılan durumu denedim: bir kullanıcıya SSH üzerinden art arda yanlış parola girdim. Amacım yetkisiz erişim denemesinin auth.log'da nasıl bir iz bıraktığını görmekti.</p>
       <pre><code>index=main source=&quot;/var/log/auth.log&quot; &quot;authentication failures&quot;</code></pre>
-      <p><b>Gözlem:</b> PAM'in "more authentication failures" satırları kısa sürede birikti ve alarm tetiklendi.</p>
-      <p><b>Öneri:</b> Fail2Ban ile geçici IP engeli, root ile SSH girişinin kapatılması, mümkünse yalnızca anahtar ile giriş.</p>
+      <p>PAM'in "more authentication failures" satırları kısa sürede birikti ve alarm tetiklendi. Gerçek bir sunucuda buna karşı Fail2Ban ile geçici IP engeli koymak, root ile SSH girişini kapatmak ve mümkünse yalnızca anahtarla girişe izin vermek gerekir.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/02.webp" width="912" height="361" alt="Splunk SSH brute force alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/03.webp" width="1166" height="560" alt="Splunk SSH brute force sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
-      <h3>2. Var olmayan kullanıcı denemesi (user enumeration)</h3>
-      <p><b>Amaç:</b> Saldırganın geçerli kullanıcı adlarını bulmaya çalışmasını görmek.</p>
-      <p><b>Yöntem:</b> Hydra ile bir kullanıcı adı listesi ve sabit bir parola denedim:</p>
+      <h3>2. Var olmayan kullanıcı denemesi</h3>
+      <p>Saldırganlar çoğu zaman önce hangi kullanıcı adlarının geçerli olduğunu bulmaya çalışır. Bunu taklit etmek için Hydra'ya bir kullanıcı adı listesi ve sabit bir parola verdim. Alarmın sorgusu da aynı blokta:</p>
       <pre><code>hydra -L userenum.txt -p parola ssh://192.168.0.27
 
 index=main source=&quot;/var/log/auth.log&quot; &quot;invalid user&quot;</code></pre>
-      <p><b>Gözlem:</b> Sistemde olmayan kullanıcılar için <code>Invalid user</code> kayıtları oluştu ve alarm tetiklendi.</p>
-      <p><b>Öneri:</b> Şüpheli kaynak IP'lerin incelenmesi, gerekirse güvenlik duvarında engellenmesi.</p>
+      <p>Sistemde olmayan her kullanıcı için auth.log'a <code>Invalid user</code> satırı düştü ve alarm tetiklendi. Bu kalıbı görünce kaynak IP'yi incelemek ve gerekiyorsa güvenlik duvarında engellemek mantıklı bir ilk adım.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/04.webp" width="1303" height="557" alt="Splunk unknown user alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/05.webp" width="990" height="241" alt="Splunk unknown user sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
       <h3>3. Yetkisiz sudo denemesi</h3>
-      <p><b>Amaç:</b> Root yetkisi gerektiren komutların yanlış parolayla denenmesini görmek.</p>
-      <p><b>Yöntem:</b> Test kullanıcısıyla <code>sudo cat /etc/shadow</code> gibi komutları yanlış parolayla çalıştırdım.</p>
+      <p>Üçüncü senaryoda yetki yükseltme denemesine baktım. Test kullanıcısıyla <code>sudo cat /etc/shadow</code> gibi root yetkisi isteyen komutları yanlış parolayla çalıştırdım.</p>
       <pre><code>index=main &quot;sudo:&quot; &quot;incorrect password attempts&quot;</code></pre>
-      <p><b>Gözlem:</b> sudo'nun "3 incorrect password attempts" kayıtları, çalıştırılmak istenen komutla birlikte loglandı.</p>
-      <p><b>Öneri:</b> sudo yetkilerinin gözden geçirilmesi ve tekrarlayan denemeler için bildirim.</p>
+      <p>sudo, "3 incorrect password attempts" kaydını çalıştırılmak istenen komutla birlikte logladı. Bu ayrıntı değerli, çünkü kimin hangi dosyaya ulaşmaya çalıştığını doğrudan gösteriyor. Buna karşı sudo yetkilerini düzenli gözden geçirmek ve tekrarlayan denemeler için bildirim kurmak gerekir.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/06.webp" width="926" height="543" alt="Splunk sudo abuse alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/07.webp" width="1269" height="195" alt="Splunk sudo abuse sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
       <h2>Web tarafı</h2>
-      <p>Burada hedef Apache'nin varsayılan statik sayfasıydı. Yani bu testler zafiyet denemesi değil, saldırı kalıbı taşıyan isteklerin access log'da görünmesini ve alarma çevrilmesini göstermek içindi.</p>
+      <p>Web testlerinde hedef Apache'nin varsayılan statik sayfasıydı. Yani burada bir zafiyeti denemiyordum. Amacım saldırı kalıbı taşıyan isteklerin access log'da nasıl göründüğünü ve alarma nasıl çevrildiğini göstermekti.</p>
       <h3>4. SQL injection kalıbı</h3>
-      <p><b>Amaç:</b> SQLi payload'ı içeren isteklerin loglarda yakalanması.</p>
-      <p><b>Yöntem:</b> URL parametresine SQLi payload'ı gönderdim: <code>/?id=1&#x27; OR &#x27;1&#x27;=&#x27;1</code></p>
+      <p>URL parametresine klasik bir SQLi payload'ı gönderdim: <code>/?id=1&#x27; OR &#x27;1&#x27;=&#x27;1</code>. Apache bu isteği URL kodlanmış hâliyle logladığı için sorguyu da kodlanmış biçime göre yazdım.</p>
       <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; &quot;/?id=1%27%20OR%20%271%27=%271&quot;</code></pre>
-      <p><b>Gözlem:</b> URL kodlu payload access log'da göründü ve alarm tetiklendi. Sorgu yalnızca bu tam payload'ı arıyor; farklı yazılmış bir SQLi'yi kaçırır.</p>
-      <p><b>Öneri:</b> Uygulamada parametreli sorgu ve girdi doğrulama; tespitte tek bir payload yerine daha genel kalıplar.</p>
+      <p>Payload access log'da göründü ve alarm tetiklendi. Ama bu sorgunun zayıf noktası açık: yalnızca bu tam payload'ı arıyor ve farklı yazılmış bir SQLi'yi kaçırır. Uygulama tarafında parametreli sorgu ve girdi doğrulama, tespit tarafında ise tek payload yerine daha genel kalıplar gerekiyor.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/08.webp" width="884" height="428" alt="Splunk SQLi alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/09.webp" width="1383" height="252" alt="Splunk SQLi sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
       <h3>5. XSS kalıbı</h3>
-      <p><b>Amaç:</b> Script içeren isteklerin loglarda yakalanması.</p>
-      <p><b>Yöntem:</b> URL parametresine <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> gönderdim.</p>
+      <p>Aynı yaklaşımla URL parametresine <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> gönderdim.</p>
       <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; &quot;/?search=%3Cscript%3Ealert(1)%3C/script%3E&quot;</code></pre>
-      <p><b>Gözlem:</b> Payload access log'da göründü ve alarm tetiklendi. SQLi'deki gibi bu sorgu da tek bir payload'a bağlı.</p>
-      <p><b>Öneri:</b> Çıktı kodlama (output encoding), girdi doğrulama ve daha genel tespit kalıpları.</p>
+      <p>Payload access log'da göründü ve alarm tetiklendi. SQLi'de olduğu gibi bu sorgu da tek bir payload'a bağlı. Uygulamada çıktı kodlama ve girdi doğrulama, tespitte ise daha geniş kalıplar gerekiyor.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/10.webp" width="888" height="545" alt="Splunk XSS alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/11.webp" width="1400" height="369" alt="Splunk XSS sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
       <h3>6. Dizin taraması</h3>
-      <p><b>Amaç:</b> Gizli dizin ve dosya aramasını görmek.</p>
-      <p><b>Yöntem:</b> dirsearch ile tarama yaptım: <code>dirsearch -u http://192.168.0.27</code></p>
+      <p>Son senaryoda dirsearch ile gizli dizin ve dosya aradım: <code>dirsearch -u http://192.168.0.27</code></p>
       <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; 404</code></pre>
-      <p><b>Gözlem:</b> Aynı kaynaktan kısa sürede çok sayıda 404 kaydı oluştu ve alarm tetiklendi. Sorgu her 404'ü saydığı için gerçek ortamda kaynak IP ve süreye göre eşik gerekir.</p>
-      <p><b>Öneri:</b> Gereksiz dizin ve dosyaların kaldırılması, erişim kontrolü.</p>
+      <p>Aynı kaynaktan kısa sürede çok sayıda 404 kaydı oluştu ve alarm tetiklendi. Bu sorgu her 404'ü saydığı için gerçek bir ortamda sürekli öter. Kaynak IP ve zaman penceresine göre bir eşik şart. Sunucu tarafında da gereksiz dizin ve dosyaları kaldırmak ve erişim kontrolü uygulamak gerekir.</p>
       <figure><img src="/assets/img/yazilar/splunk-alerts/12.webp" width="891" height="560" alt="Splunk directory search alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/splunk-alerts/13.webp" width="1400" height="284" alt="Splunk directory search sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
-      <h2>Özet tablo</h2>
-      <ul><li><b>SSH parola denemesi:</b> auth.log → yetkisiz erişim riski.</li><li><b>Var olmayan kullanıcı:</b> auth.log → kullanıcı adı keşfi.</li><li><b>Yetkisiz sudo:</b> auth.log → yetki yükseltme denemesi.</li><li><b>SQLi / XSS kalıbı:</b> Apache access log → web uygulaması saldırısı.</li><li><b>Dizin taraması:</b> Apache access log → keşif.</li></ul>
+      <h2>Özet</h2>
+      <ul><li><b>SSH parola denemesi:</b> auth.log'da görünür, yetkisiz erişim riskine işaret eder.</li><li><b>Var olmayan kullanıcı:</b> auth.log'da görünür, kullanıcı adı keşfine işaret eder.</li><li><b>Yetkisiz sudo:</b> auth.log'da görünür, yetki yükseltme denemesine işaret eder.</li><li><b>SQLi ve XSS kalıbı:</b> Apache access log'da görünür, web uygulaması saldırısına işaret eder.</li><li><b>Dizin taraması:</b> Apache access log'da görünür, keşif aşamasına işaret eder.</li></ul>
       <h2>Ne öğrendim</h2>
-      <ul><li>Aynı olayın auth.log ve Apache loglarında hangi satırlarla göründüğünü.</li><li>Basit metin aramasıyla alarm kurmanın kolay ama kırılgan olduğunu: tek payload'a bağlı sorgular varyasyonları kaçırır, her 404'ü sayan sorgu gürültü üretir.</li><li>Bir sonraki adım olarak sorguları <code>stats count by</code> kaynak IP ve zaman penceresiyle eşiğe bağlamanın gerektiğini.</li></ul>
+      <ul><li>Her olayın auth.log ve Apache loglarında tam olarak hangi satırlarla göründüğünü.</li><li>Düz metin aramasıyla alarm kurmanın kolay ama kırılgan olduğunu. Tek bir payload'a bağlı sorgular varyasyonları kaçırıyor, her 404'ü sayan sorgu da gürültü üretiyor.</li><li>Bir sonraki adımın sorguları <code>stats count by</code> ile kaynak IP ve zaman penceresine göre bir eşiğe bağlamak olduğunu.</li></ul>
     </div>
     <footer class="post__foot">
       <a class="more" href="/#yazilar">← Tüm yazılar</a>

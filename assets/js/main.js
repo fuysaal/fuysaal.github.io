@@ -68,19 +68,22 @@
     counters.forEach((el) => cio.observe(el));
   }
 
-  /* ---------- contact: address is decoded only on click ---------- */
-  document.querySelectorAll("[data-mail]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const addr = atob(btn.dataset.mail).split("").reverse().join("");
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(addr).then(() => {
-          const label = btn.firstChild;
-          const old = label.textContent;
-          label.textContent = btn.dataset.done + " ";
-          setTimeout(() => { label.textContent = old; }, 2500);
-        }).catch(() => {});
-      }
-      window.location.href = "mailto:" + addr;
+  /* ---------- header shadow on scroll ---------- */
+  const header = document.querySelector(".site-header");
+  if (header) {
+    const onScroll = () => header.classList.toggle("is-scrolled", scrollY > 8);
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  /* ---------- card spotlight follows the pointer ---------- */
+  if (!reduce && matchMedia("(hover: hover)").matches) {
+    document.querySelectorAll(".card").forEach((card) => {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+        card.style.setProperty("--my", (e.clientY - r.top) + "px");
+      });
     });
-  });
+  }
 })();

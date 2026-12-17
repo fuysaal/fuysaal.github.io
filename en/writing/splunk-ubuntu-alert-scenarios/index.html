@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alert Scenarios on an Ubuntu Server with Splunk | Fatih UYSAL</title>
+<meta name="description" content="SSH, sudo and web tests against an Ubuntu server in a lab, sending the logs to Splunk and a scheduled SPL alert for each scenario.">
+<meta name="author" content="Fatih UYSAL">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="canonical" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/">
+<link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/">
+<link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/">
+<link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fatih UYSAL">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:url" content="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/">
+<meta property="og:title" content="Alert Scenarios on an Ubuntu Server with Splunk">
+<meta property="og:description" content="SSH, sudo and web tests against an Ubuntu server in a lab, sending the logs to Splunk and a scheduled SPL alert for each scenario.">
+<meta property="og:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2025-08-31">
+<meta property="article:author" content="https://fatihuysal.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Alert Scenarios on an Ubuntu Server with Splunk">
+<meta name="twitter:description" content="SSH, sudo and web tests against an Ubuntu server in a lab, sending the logs to Splunk and a scheduled SPL alert for each scenario.">
+<meta name="twitter:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/main.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Alert Scenarios on an Ubuntu Server with Splunk",
+  "description": "SSH, sudo and web tests against an Ubuntu server in a lab, sending the logs to Splunk and a scheduled SPL alert for each scenario.",
+  "inLanguage": "en",
+  "datePublished": "2025-08-31",
+  "dateModified": "2026-12-17",
+  "url": "https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/",
+  "mainEntityOfPage": "https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/",
+  "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
+  "author": {
+    "@type": "Person",
+    "@id": "https://fatihuysal.com/#person",
+    "name": "Fatih UYSAL",
+    "url": "https://fatihuysal.com/"
+  },
+  "isPartOf": {
+    "@id": "https://fatihuysal.com/#website"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#icerik">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/en/"><b>Fatih UYSAL</b></a>
+    <nav class="nav nav--post" aria-label="Main menu">
+      <a href="/en/#writing">← All writing</a>
+      <div class="lang"><a href="/yazilar/splunk-ubuntu-alarm-senaryolari/" hreflang="tr" lang="tr">TR</a> / <span aria-current="page">EN</span></div>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik" class="post">
+  <article class="wrap">
+    <header class="post__head">
+      <p class="label eyebrow">Splunk</p>
+      <h1>Alert Scenarios on an Ubuntu Server with Splunk</h1>
+      <p class="post__sub">Building simple Splunk alerts from auth.log and Apache logs for SSH, sudo, SQLi, XSS and directory scanning.</p>
+      <p class="post__meta label"><time datetime="2025-08-31">31 August 2025</time> · 4 min read</p>
+    </header>
+    <div class="post__body">
+      <p>In this lab I ran controlled tests against an Ubuntu server, sent its logs to Splunk and wrote a scheduled alert for each scenario. The goal wasn't the attack itself but to see how each event looks in the logs and how a simple SPL search can turn it into an alert. No files or services on the system were changed during testing.</p>
+      <h2>Test setup</h2>
+      <ul><li><b>Server:</b> Ubuntu 22.04 LTS (192.168.0.27), SSH and Apache with its default page.</li><li><b>Test machine:</b> appears in the logs as 192.168.0.10.</li><li><b>Log flow:</b> <code>/var/log/auth.log</code> → <code>main</code> index (SSH and sudo); <code>/var/log/apache2/access.log</code> → <code>apache2_web_logs</code> index.</li></ul>
+      <p>Each alert is a scheduled (cron) search with the condition "number of results greater than 0"; triggered alerts collect in the Triggered Alerts panel.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/01.webp" width="1400" height="350" alt="Splunk alert list" loading="lazy" decoding="async"><figcaption>The alerts I created for this exercise.</figcaption></figure>
+      <h2>Scenarios</h2>
+      <h3>1. SSH password guessing</h3>
+      <p><b>Goal:</b> See unauthorised access attempts.</p>
+      <p><b>Method:</b> I entered many wrong passwords for one user over SSH.</p>
+      <pre><code>index=main source=&quot;/var/log/auth.log&quot; &quot;authentication failures&quot;</code></pre>
+      <p><b>Observed:</b> PAM's "more authentication failures" lines piled up quickly and the alert fired.</p>
+      <p><b>Recommendation:</b> Temporary IP bans with Fail2Ban, no root login over SSH, key-only login where possible.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/02.webp" width="912" height="361" alt="Splunk SSH brute force alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/03.webp" width="1166" height="560" alt="Splunk SSH brute force results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
+      <h3>2. Non-existent users (user enumeration)</h3>
+      <p><b>Goal:</b> See an attacker trying to find valid usernames.</p>
+      <p><b>Method:</b> I ran Hydra with a username list and a fixed password:</p>
+      <pre><code>hydra -L userenum.txt -p parola ssh://192.168.0.27
+
+index=main source=&quot;/var/log/auth.log&quot; &quot;invalid user&quot;</code></pre>
+      <p><b>Observed:</b> <code>Invalid user</code> records appeared for users that don't exist and the alert fired.</p>
+      <p><b>Recommendation:</b> Review suspicious source IPs and block them at the firewall if needed.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/04.webp" width="1303" height="557" alt="Splunk unknown user alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/05.webp" width="990" height="241" alt="Splunk unknown user results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
+      <h3>3. Unauthorised sudo attempts</h3>
+      <p><b>Goal:</b> See commands that need root being tried with a wrong password.</p>
+      <p><b>Method:</b> As a test user I ran commands like <code>sudo cat /etc/shadow</code> with the wrong password.</p>
+      <pre><code>index=main &quot;sudo:&quot; &quot;incorrect password attempts&quot;</code></pre>
+      <p><b>Observed:</b> sudo logged "3 incorrect password attempts" together with the command that was attempted.</p>
+      <p><b>Recommendation:</b> Review sudo rights and notify on repeated attempts.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/06.webp" width="926" height="543" alt="Splunk sudo abuse alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/07.webp" width="1269" height="195" alt="Splunk sudo abuse results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
+      <h2>Web side</h2>
+      <p>The target here was Apache's default static page. So these tests were not vulnerability checks; they show requests carrying attack patterns appearing in the access log and being turned into alerts.</p>
+      <h3>4. SQL injection pattern</h3>
+      <p><b>Goal:</b> Catch requests carrying an SQLi payload in the logs.</p>
+      <p><b>Method:</b> I sent an SQLi payload in a URL parameter: <code>/?id=1&#x27; OR &#x27;1&#x27;=&#x27;1</code></p>
+      <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; &quot;/?id=1%27%20OR%20%271%27=%271&quot;</code></pre>
+      <p><b>Observed:</b> The URL-encoded payload showed up in the access log and the alert fired. The search only matches this exact payload; it would miss SQLi written differently.</p>
+      <p><b>Recommendation:</b> Parameterised queries and input validation in the application; broader patterns for detection rather than one payload.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/08.webp" width="884" height="428" alt="Splunk SQLi alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/09.webp" width="1383" height="252" alt="Splunk SQLi results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
+      <h3>5. XSS pattern</h3>
+      <p><b>Goal:</b> Catch requests carrying a script in the logs.</p>
+      <p><b>Method:</b> I sent <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> in a URL parameter.</p>
+      <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; &quot;/?search=%3Cscript%3Ealert(1)%3C/script%3E&quot;</code></pre>
+      <p><b>Observed:</b> The payload showed up in the access log and the alert fired. As with SQLi, this search depends on one payload.</p>
+      <p><b>Recommendation:</b> Output encoding, input validation and broader detection patterns.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/10.webp" width="888" height="545" alt="Splunk XSS alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/11.webp" width="1400" height="369" alt="Splunk XSS results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
+      <h3>6. Directory scan</h3>
+      <p><b>Goal:</b> See a search for hidden directories and files.</p>
+      <p><b>Method:</b> I scanned with dirsearch: <code>dirsearch -u http://192.168.0.27</code></p>
+      <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; 404</code></pre>
+      <p><b>Observed:</b> Many 404 records from one source appeared in a short time and the alert fired. Because the search counts every 404, a real environment would need a threshold by source IP and time window.</p>
+      <p><b>Recommendation:</b> Remove unneeded directories and files; apply access control.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/12.webp" width="891" height="560" alt="Splunk directory search alert panel" loading="lazy" decoding="async"><figcaption>The alert and its trigger history.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/13.webp" width="1400" height="284" alt="Splunk directory search results" loading="lazy" decoding="async"><figcaption>The log records that triggered it.</figcaption></figure>
+      <h2>Summary</h2>
+      <ul><li><b>SSH password guessing:</b> auth.log → unauthorised access risk.</li><li><b>Non-existent users:</b> auth.log → username discovery.</li><li><b>Unauthorised sudo:</b> auth.log → privilege escalation attempt.</li><li><b>SQLi / XSS pattern:</b> Apache access log → web application attack.</li><li><b>Directory scan:</b> Apache access log → reconnaissance.</li></ul>
+      <h2>What I learned</h2>
+      <ul><li>Which lines in auth.log and the Apache logs represent each event.</li><li>That alerts built on plain text searches are easy but brittle: searches tied to one payload miss variations, and a search that counts every 404 is noisy.</li><li>That the next step is to tie searches to thresholds with <code>stats count by</code> source IP and a time window.</li></ul>
+    </div>
+    <footer class="post__foot">
+      <a class="more" href="/en/#writing">← All writing</a>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Fatih UYSAL</span>
+    <nav aria-label="Profiles">
+      <a href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn</a>
+      <a href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

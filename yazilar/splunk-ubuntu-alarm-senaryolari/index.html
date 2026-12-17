@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splunk ile Ubuntu Sunucuda Alarm Senaryoları | Fatih UYSAL</title>
+<meta name="description" content="Lab ortamında bir Ubuntu sunucuya karşı SSH, sudo ve web testleri; logların Splunk&#x27;a aktarılması ve her senaryo için SPL ile zamanlanmış alarm.">
+<meta name="author" content="Fatih UYSAL">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="canonical" href="https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/">
+<link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/">
+<link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/">
+<link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fatih UYSAL">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/">
+<meta property="og:title" content="Splunk ile Ubuntu Sunucuda Alarm Senaryoları">
+<meta property="og:description" content="Lab ortamında bir Ubuntu sunucuya karşı SSH, sudo ve web testleri; logların Splunk&#x27;a aktarılması ve her senaryo için SPL ile zamanlanmış alarm.">
+<meta property="og:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2025-08-31">
+<meta property="article:author" content="https://fatihuysal.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Splunk ile Ubuntu Sunucuda Alarm Senaryoları">
+<meta name="twitter:description" content="Lab ortamında bir Ubuntu sunucuya karşı SSH, sudo ve web testleri; logların Splunk&#x27;a aktarılması ve her senaryo için SPL ile zamanlanmış alarm.">
+<meta name="twitter:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/main.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Splunk ile Ubuntu Sunucuda Alarm Senaryoları",
+  "description": "Lab ortamında bir Ubuntu sunucuya karşı SSH, sudo ve web testleri; logların Splunk'a aktarılması ve her senaryo için SPL ile zamanlanmış alarm.",
+  "inLanguage": "tr",
+  "datePublished": "2025-08-31",
+  "dateModified": "2026-12-17",
+  "url": "https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/",
+  "mainEntityOfPage": "https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/",
+  "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
+  "author": {
+    "@type": "Person",
+    "@id": "https://fatihuysal.com/#person",
+    "name": "Fatih UYSAL",
+    "url": "https://fatihuysal.com/"
+  },
+  "isPartOf": {
+    "@id": "https://fatihuysal.com/#website"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><b>Fatih UYSAL</b></a>
+    <nav class="nav nav--post" aria-label="Ana menü">
+      <a href="/#yazilar">← Tüm yazılar</a>
+      <div class="lang"><span aria-current="page">TR</span> / <a href="/en/writing/splunk-ubuntu-alert-scenarios/" hreflang="en" lang="en">EN</a></div>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik" class="post">
+  <article class="wrap">
+    <header class="post__head">
+      <p class="label eyebrow">Splunk</p>
+      <h1>Splunk ile Ubuntu Sunucuda Alarm Senaryoları</h1>
+      <p class="post__sub">auth.log ve Apache loglarından SSH, sudo, SQLi, XSS ve dizin taraması için basit Splunk alarmları kurmak.</p>
+      <p class="post__meta label"><time datetime="2025-08-31">31 Ağustos 2025</time> · 4 dk okuma</p>
+    </header>
+    <div class="post__body">
+      <p>Bu lab çalışmasında bir Ubuntu sunucusuna karşı kontrollü testler yapıp loglarını Splunk'a aktardım ve her senaryo için zamanlanmış bir alarm yazdım. Amaç saldırının kendisi değil, aynı olayın logda nasıl göründüğünü ve basit bir SPL sorgusuyla nasıl alarma çevrilebileceğini görmekti. Testler sırasında sistemde dosya veya servis değiştirilmedi.</p>
+      <h2>Test ortamı</h2>
+      <ul><li><b>Sunucu:</b> Ubuntu 22.04 LTS (192.168.0.27), SSH ve varsayılan sayfasıyla Apache.</li><li><b>Test makinesi:</b> loglarda 192.168.0.10 olarak görünüyor.</li><li><b>Log akışı:</b> <code>/var/log/auth.log</code> → <code>main</code> index'i (SSH ve sudo); <code>/var/log/apache2/access.log</code> → <code>apache2_web_logs</code> index'i.</li></ul>
+      <p>Her alarm zamanlanmış (cron) bir arama ve "sonuç sayısı 0'dan büyükse" koşuluyla tetikleniyor; tetiklenen alarmlar Triggered Alerts panelinde toplanıyor.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/01.webp" width="1400" height="350" alt="Splunk alarm listesi" loading="lazy" decoding="async"><figcaption>Bu çalışma için oluşturduğum alarmlar.</figcaption></figure>
+      <h2>Senaryolar</h2>
+      <h3>1. SSH parola denemesi</h3>
+      <p><b>Amaç:</b> Yetkisiz erişim denemesini görmek.</p>
+      <p><b>Yöntem:</b> Bir kullanıcıya SSH ile çok sayıda hatalı parola girdim.</p>
+      <pre><code>index=main source=&quot;/var/log/auth.log&quot; &quot;authentication failures&quot;</code></pre>
+      <p><b>Gözlem:</b> PAM'in "more authentication failures" satırları kısa sürede birikti ve alarm tetiklendi.</p>
+      <p><b>Öneri:</b> Fail2Ban ile geçici IP engeli, root ile SSH girişinin kapatılması, mümkünse yalnızca anahtar ile giriş.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/02.webp" width="912" height="361" alt="Splunk SSH brute force alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/03.webp" width="1166" height="560" alt="Splunk SSH brute force sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
+      <h3>2. Var olmayan kullanıcı denemesi (user enumeration)</h3>
+      <p><b>Amaç:</b> Saldırganın geçerli kullanıcı adlarını bulmaya çalışmasını görmek.</p>
+      <p><b>Yöntem:</b> Hydra ile bir kullanıcı adı listesi ve sabit bir parola denedim:</p>
+      <pre><code>hydra -L userenum.txt -p parola ssh://192.168.0.27
+
+index=main source=&quot;/var/log/auth.log&quot; &quot;invalid user&quot;</code></pre>
+      <p><b>Gözlem:</b> Sistemde olmayan kullanıcılar için <code>Invalid user</code> kayıtları oluştu ve alarm tetiklendi.</p>
+      <p><b>Öneri:</b> Şüpheli kaynak IP'lerin incelenmesi, gerekirse güvenlik duvarında engellenmesi.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/04.webp" width="1303" height="557" alt="Splunk unknown user alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/05.webp" width="990" height="241" alt="Splunk unknown user sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
+      <h3>3. Yetkisiz sudo denemesi</h3>
+      <p><b>Amaç:</b> Root yetkisi gerektiren komutların yanlış parolayla denenmesini görmek.</p>
+      <p><b>Yöntem:</b> Test kullanıcısıyla <code>sudo cat /etc/shadow</code> gibi komutları yanlış parolayla çalıştırdım.</p>
+      <pre><code>index=main &quot;sudo:&quot; &quot;incorrect password attempts&quot;</code></pre>
+      <p><b>Gözlem:</b> sudo'nun "3 incorrect password attempts" kayıtları, çalıştırılmak istenen komutla birlikte loglandı.</p>
+      <p><b>Öneri:</b> sudo yetkilerinin gözden geçirilmesi ve tekrarlayan denemeler için bildirim.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/06.webp" width="926" height="543" alt="Splunk sudo abuse alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/07.webp" width="1269" height="195" alt="Splunk sudo abuse sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
+      <h2>Web tarafı</h2>
+      <p>Burada hedef Apache'nin varsayılan statik sayfasıydı. Yani bu testler zafiyet denemesi değil, saldırı kalıbı taşıyan isteklerin access log'da görünmesini ve alarma çevrilmesini göstermek içindi.</p>
+      <h3>4. SQL injection kalıbı</h3>
+      <p><b>Amaç:</b> SQLi payload'ı içeren isteklerin loglarda yakalanması.</p>
+      <p><b>Yöntem:</b> URL parametresine SQLi payload'ı gönderdim: <code>/?id=1&#x27; OR &#x27;1&#x27;=&#x27;1</code></p>
+      <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; &quot;/?id=1%27%20OR%20%271%27=%271&quot;</code></pre>
+      <p><b>Gözlem:</b> URL kodlu payload access log'da göründü ve alarm tetiklendi. Sorgu yalnızca bu tam payload'ı arıyor; farklı yazılmış bir SQLi'yi kaçırır.</p>
+      <p><b>Öneri:</b> Uygulamada parametreli sorgu ve girdi doğrulama; tespitte tek bir payload yerine daha genel kalıplar.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/08.webp" width="884" height="428" alt="Splunk SQLi alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/09.webp" width="1383" height="252" alt="Splunk SQLi sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
+      <h3>5. XSS kalıbı</h3>
+      <p><b>Amaç:</b> Script içeren isteklerin loglarda yakalanması.</p>
+      <p><b>Yöntem:</b> URL parametresine <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> gönderdim.</p>
+      <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; &quot;/?search=%3Cscript%3Ealert(1)%3C/script%3E&quot;</code></pre>
+      <p><b>Gözlem:</b> Payload access log'da göründü ve alarm tetiklendi. SQLi'deki gibi bu sorgu da tek bir payload'a bağlı.</p>
+      <p><b>Öneri:</b> Çıktı kodlama (output encoding), girdi doğrulama ve daha genel tespit kalıpları.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/10.webp" width="888" height="545" alt="Splunk XSS alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/11.webp" width="1400" height="369" alt="Splunk XSS sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
+      <h3>6. Dizin taraması</h3>
+      <p><b>Amaç:</b> Gizli dizin ve dosya aramasını görmek.</p>
+      <p><b>Yöntem:</b> dirsearch ile tarama yaptım: <code>dirsearch -u http://192.168.0.27</code></p>
+      <pre><code>index=apache2_web_logs source=&quot;/var/log/apache2/access.log&quot; 404</code></pre>
+      <p><b>Gözlem:</b> Aynı kaynaktan kısa sürede çok sayıda 404 kaydı oluştu ve alarm tetiklendi. Sorgu her 404'ü saydığı için gerçek ortamda kaynak IP ve süreye göre eşik gerekir.</p>
+      <p><b>Öneri:</b> Gereksiz dizin ve dosyaların kaldırılması, erişim kontrolü.</p>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/12.webp" width="891" height="560" alt="Splunk directory search alarm paneli" loading="lazy" decoding="async"><figcaption>Alarm ve tetiklenme geçmişi.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/splunk-alerts/13.webp" width="1400" height="284" alt="Splunk directory search sonuçları" loading="lazy" decoding="async"><figcaption>Alarmı tetikleyen log kayıtları.</figcaption></figure>
+      <h2>Özet tablo</h2>
+      <ul><li><b>SSH parola denemesi:</b> auth.log → yetkisiz erişim riski.</li><li><b>Var olmayan kullanıcı:</b> auth.log → kullanıcı adı keşfi.</li><li><b>Yetkisiz sudo:</b> auth.log → yetki yükseltme denemesi.</li><li><b>SQLi / XSS kalıbı:</b> Apache access log → web uygulaması saldırısı.</li><li><b>Dizin taraması:</b> Apache access log → keşif.</li></ul>
+      <h2>Ne öğrendim</h2>
+      <ul><li>Aynı olayın auth.log ve Apache loglarında hangi satırlarla göründüğünü.</li><li>Basit metin aramasıyla alarm kurmanın kolay ama kırılgan olduğunu: tek payload'a bağlı sorgular varyasyonları kaçırır, her 404'ü sayan sorgu gürültü üretir.</li><li>Bir sonraki adım olarak sorguları <code>stats count by</code> kaynak IP ve zaman penceresiyle eşiğe bağlamanın gerektiğini.</li></ul>
+    </div>
+    <footer class="post__foot">
+      <a class="more" href="/#yazilar">← Tüm yazılar</a>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Fatih UYSAL</span>
+    <nav aria-label="Profiller">
+      <a href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn</a>
+      <a href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

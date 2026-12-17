@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi | Fatih UYSAL</title>
+<meta name="description" content="Lab ortamında port taraması, dizin taraması, FTP/SSH parola denemeleri ve SQL injection denemelerinin Wazuh ve DFIR-IRIS üzerinden izlenmesi ve analizi.">
+<meta name="author" content="Fatih UYSAL">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="canonical" href="https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/">
+<link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/">
+<link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/">
+<link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fatih UYSAL">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/">
+<meta property="og:title" content="DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi">
+<meta property="og:description" content="Lab ortamında port taraması, dizin taraması, FTP/SSH parola denemeleri ve SQL injection denemelerinin Wazuh ve DFIR-IRIS üzerinden izlenmesi ve analizi.">
+<meta property="og:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2025-05-23">
+<meta property="article:author" content="https://fatihuysal.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi">
+<meta name="twitter:description" content="Lab ortamında port taraması, dizin taraması, FTP/SSH parola denemeleri ve SQL injection denemelerinin Wazuh ve DFIR-IRIS üzerinden izlenmesi ve analizi.">
+<meta name="twitter:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/main.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi",
+  "description": "Lab ortamında port taraması, dizin taraması, FTP/SSH parola denemeleri ve SQL injection denemelerinin Wazuh ve DFIR-IRIS üzerinden izlenmesi ve analizi.",
+  "inLanguage": "tr",
+  "datePublished": "2025-05-23",
+  "dateModified": "2026-12-17",
+  "url": "https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/",
+  "mainEntityOfPage": "https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/",
+  "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
+  "author": {
+    "@type": "Person",
+    "@id": "https://fatihuysal.com/#person",
+    "name": "Fatih UYSAL",
+    "url": "https://fatihuysal.com/"
+  },
+  "isPartOf": {
+    "@id": "https://fatihuysal.com/#website"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><b>Fatih UYSAL</b></a>
+    <nav class="nav nav--post" aria-label="Ana menü">
+      <a href="/#yazilar">← Tüm yazılar</a>
+      <div class="lang"><span aria-current="page">TR</span> / <a href="/en/writing/dfir-iris-wazuh-incident-analysis/" hreflang="en" lang="en">EN</a></div>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik" class="post">
+  <article class="wrap">
+    <header class="post__head">
+      <p class="label eyebrow">DFIR</p>
+      <h1>DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi</h1>
+      <p class="post__sub">Tek bir kaynaktan gelen keşif, parola denemesi ve web saldırısı adımlarını uyarılardan yeniden kurmak.</p>
+      <p class="post__meta label"><time datetime="2025-05-23">23 Mayıs 2025</time> · 3 dk okuma</p>
+    </header>
+    <div class="post__body">
+      <p>Bu yazı, lab ortamında kurguladığım çok aşamalı bir saldırı denemesinin Wazuh ve DFIR-IRIS üzerinden nasıl izlendiğini anlatıyor. Saldırgan makineden sırasıyla port taraması, dizin taraması, FTP/SSH parola denemeleri ve SQL injection denemeleri yaptım; ardından oluşan uyarıları Wazuh'ta ve IRIS'te bir analist gözüyle inceledim.</p>
+      <h2>Lab ortamı</h2>
+      <ul><li><b>Wazuh sunucusu:</b> Wazuh'un resmi OVA imajı (Amazon Linux 2023 tabanlı). Log toplama, kural eşleştirme ve uyarı üretimi.</li><li><b>Ubuntu 22.04 ajanı (192.168.0.28):</b> Apache üzerinde DVWA, ayrıca FTP ve SSH servisleri. Wazuh ajanı ve Suricata kurulu.</li><li><b>DFIR-IRIS:</b> Ayrı bir Ubuntu 22.04 makinede. Wazuh uyarılarını alıp vaka/uyarı yönetimi için kullandım.</li><li><b>Saldırgan:</b> Kali Linux (192.168.0.47).</li></ul>
+      <p>Kullanılan araçlar: port ve servis keşfi için Nmap, web dizinleri için dirsearch, FTP/SSH için bir parola deneme aracı, SQL injection için hem elle girilen payload hem de sqlmap.</p>
+      <h2>Saldırı adımları ve oluşan uyarılar</h2>
+      <h3>1. Port taraması</h3>
+      <p>Nmap taraması FTP, SSH ve HTTP portlarını açık gösterdi. Suricata, Nmap'in betik motorunun kullandığı User-Agent'ı ve SSH taramasını yakaladı; Wazuh bunları 86601 kuralıyla (Suricata uyarısı) gösterdi.</p>
+      <figure><img src="/assets/img/yazilar/dfir-iris/01.webp" width="877" height="542" alt="Wazuh&#x27;ta Suricata Nmap Scripting Engine ve web sunucusu 400 uyarıları" loading="lazy" decoding="async"><figcaption>Suricata'nın Nmap uyarıları ve aynı anda oluşan web sunucusu hata kodları.</figcaption></figure>
+      <h3>2. Dizin taraması</h3>
+      <p>dirsearch kısa sürede çok sayıda istek gönderdiği için Apache loglarında art arda 400 yanıtları oluştu (31101). Suricata da gizli dosya isteklerini (ör. <code>.env</code>, <code>sftp.json</code>) ayrıca işaretledi.</p>
+      <figure><img src="/assets/img/yazilar/dfir-iris/02.webp" width="839" height="420" alt="Web server 400 error code ve Suricata gizli dosya isteği uyarıları" loading="lazy" decoding="async"><figcaption>Dizin taramasında 400 kodları ve Suricata'nın gizli dosya uyarıları.</figcaption></figure>
+      <h3>3. FTP ve SSH parola denemeleri</h3>
+      <p>SSH denemeleri <code>sshd: authentication failed</code> (5760) olarak, FTP denemeleri Suricata'nın "ET SCAN Potential FTP Brute-Force attempt" imzasıyla göründü. Denemelerle oturum açılamadı.</p>
+      <figure><img src="/assets/img/yazilar/dfir-iris/03.webp" width="401" height="406" alt="sshd authentication failed uyarıları, kural 5760" loading="lazy" decoding="async"><figcaption>SSH parola denemeleri.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/dfir-iris/04.webp" width="745" height="98" alt="Suricata FTP brute-force uyarıları" loading="lazy" decoding="async"><figcaption>FTP parola denemeleri Suricata tarafında.</figcaption></figure>
+      <h3>4. SQL injection denemeleri</h3>
+      <p>DVWA'nın SQLi sayfasına önce elle <code>&#x27; or 1=1-- -</code> gönderdim, ardından sqlmap çalıştırdım. Wazuh tek istek için 31164 (SQL injection attempt), aynı kaynaktan gelen çok sayıda deneme için 31152 (seviye 10) üretti. Bu uyarılar IRIS'e de düştü.</p>
+      <figure><img src="/assets/img/yazilar/dfir-iris/05.webp" width="1030" height="395" alt="DFIR-IRIS&#x27;te SQL injection attempt uyarısı, kural 31164" loading="lazy" decoding="async"><figcaption>IRIS'te tek SQLi denemesi: kural, MITRE eşlemesi ve tam log.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/dfir-iris/06.webp" width="960" height="595" alt="DFIR-IRIS&#x27;te multiple SQL injection attempts uyarısı ve genel bilgiler" loading="lazy" decoding="async"><figcaption>Aynı kaynak IP'den çoklu SQLi denemesi (31152) ve uyarının Wazuh kaynağı.</figcaption></figure>
+      <h2>Analiz</h2>
+      <p>Tüm aktivite tek bir kaynaktan, 192.168.0.47'den geliyordu. Zaman sırası klasik bir keşif → erişim denemesi → web saldırısı akışını gösteriyor:</p>
+      <ol><li>Nmap ile port keşfi: FTP, SSH ve HTTP açık.</li><li>FTP ve SSH'ye parola denemeleri: oturum açılamadı.</li><li>dirsearch ile dizin taraması: uygulama dizinleri bulundu.</li><li>SQL injection denemeleri: Wazuh ve IRIS uyarı üretti.</li></ol>
+      <p>Bir düzeltme notu: İlk raporumda SQLi denemesini "başarısız" olarak yazmıştım. Loglara yeniden baktığımda elle gönderdiğim istek 200, sqlmap isteklerinin bir kısmı 302 dönmüş. 200 yanıtı isteğin işlendiğini gösterir; sorgunun veri döndürüp döndürmediği yalnızca bu loglardan anlaşılmaz. DVWA zaten bilerek zafiyetli bir uygulama olduğu için burada "tespit edildi" demek doğru, "engellendi" demek doğru değil. Ortamda engelleme yapan bir WAF ya da aktif yanıt yoktu.</p>
+      <h2>Müdahale (lab kapsamında)</h2>
+      <ul><li>Uyarıları IRIS'te tek bir kaynak IP altında ilişkilendirdim ve bir vaka olarak inceledim.</li><li>Lab olduğu için kaynak IP'yi engellemeyi ve vakayı kapatmayı elle yaptım; bu, gerçek bir ortamdaki müdahale sürecinin basitleştirilmiş bir provasıydı.</li><li>Hedef makinede yeni kullanıcı, beklenmeyen süreç ya da dosya değişikliğine dair bir uyarı görmedim.</li></ul>
+      <h2>Öneriler</h2>
+      <ul><li>FTP ve SSH'de güçlü parola, mümkünse yalnızca anahtar ile giriş; FTP yerine SFTP.</li><li>Web uygulaması önünde WAF ve uygulama kodunda parametreli sorgular.</li><li>Aynı kaynaktan gelen tarama + parola denemesi + web saldırısı zinciri için korelasyon kuralı veya aktif yanıt.</li><li>IDS imzalarının ve Wazuh kurallarının güncel tutulması.</li></ul>
+      <h2>Kişisel değerlendirme</h2>
+      <p>Bu çalışmada aynı saldırgan aktivitesinin hem ağ (Suricata) hem host/uygulama logları (Wazuh) tarafında nasıl göründüğünü yan yana gördüm. En önemli ders, bir uyarının "saldırı denendi" ile "saldırı başarılı oldu" arasındaki farkını loglarla dikkatli ayırmak oldu.</p>
+    </div>
+    <footer class="post__foot">
+      <a class="more" href="/#yazilar">← Tüm yazılar</a>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Fatih UYSAL</span>
+    <nav aria-label="Profiller">
+      <a href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn</a>
+      <a href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

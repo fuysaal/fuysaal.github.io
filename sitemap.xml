@@ -56,4 +56,60 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/uptime-kuma-checkmate/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/uptime-kuma-checkmate/"/>
   </url>
+  <url>
+    <loc>https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/splunk-ubuntu-alarm-senaryolari/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/splunk-ubuntu-alert-scenarios/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/dfir-iris-wazuh-olay-analizi/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/dfir-iris-wazuh-incident-analysis/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/"/>
+  </url>
+  <url>
+    <loc>https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/"/>
+  </url>
 </urlset>

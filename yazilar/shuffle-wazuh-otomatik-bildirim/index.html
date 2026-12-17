@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shuffle ve Wazuh ile Otomatik Uyarı Bildirimi | Fatih UYSAL</title>
+<meta name="description" content="Lab ortamında Wazuh uyarılarının webhook ile Shuffle&#x27;a gönderilmesi, otomatik e-posta bildirimi ve XSS ile SSH parola denemesi senaryolarıyla test.">
+<meta name="author" content="Fatih UYSAL">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="canonical" href="https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/">
+<link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/">
+<link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/">
+<link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fatih UYSAL">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/">
+<meta property="og:title" content="Shuffle ve Wazuh ile Otomatik Uyarı Bildirimi">
+<meta property="og:description" content="Lab ortamında Wazuh uyarılarının webhook ile Shuffle&#x27;a gönderilmesi, otomatik e-posta bildirimi ve XSS ile SSH parola denemesi senaryolarıyla test.">
+<meta property="og:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2025-06-24">
+<meta property="article:author" content="https://fatihuysal.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shuffle ve Wazuh ile Otomatik Uyarı Bildirimi">
+<meta name="twitter:description" content="Lab ortamında Wazuh uyarılarının webhook ile Shuffle&#x27;a gönderilmesi, otomatik e-posta bildirimi ve XSS ile SSH parola denemesi senaryolarıyla test.">
+<meta name="twitter:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/main.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Shuffle ve Wazuh ile Otomatik Uyarı Bildirimi",
+  "description": "Lab ortamında Wazuh uyarılarının webhook ile Shuffle'a gönderilmesi, otomatik e-posta bildirimi ve XSS ile SSH parola denemesi senaryolarıyla test.",
+  "inLanguage": "tr",
+  "datePublished": "2025-06-24",
+  "dateModified": "2026-12-17",
+  "url": "https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/",
+  "mainEntityOfPage": "https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/",
+  "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
+  "author": {
+    "@type": "Person",
+    "@id": "https://fatihuysal.com/#person",
+    "name": "Fatih UYSAL",
+    "url": "https://fatihuysal.com/"
+  },
+  "isPartOf": {
+    "@id": "https://fatihuysal.com/#website"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><b>Fatih UYSAL</b></a>
+    <nav class="nav nav--post" aria-label="Ana menü">
+      <a href="/#yazilar">← Tüm yazılar</a>
+      <div class="lang"><span aria-current="page">TR</span> / <a href="/en/writing/shuffle-wazuh-automated-alerting/" hreflang="en" lang="en">EN</a></div>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik" class="post">
+  <article class="wrap">
+    <header class="post__head">
+      <p class="label eyebrow">SOAR</p>
+      <h1>Shuffle ve Wazuh ile Otomatik Uyarı Bildirimi</h1>
+      <p class="post__sub">Yüksek seviyeli Wazuh uyarılarını Shuffle üzerinden analiste e-postayla ulaştırmak ve DFIR-IRIS'te incelemek.</p>
+      <p class="post__meta label"><time datetime="2025-06-24">24 Haziran 2025</time> · 3 dk okuma</p>
+    </header>
+    <div class="post__body">
+      <p>Bu lab çalışmasında Wazuh'un ürettiği yüksek seviyeli uyarıları Shuffle'a webhook ile gönderip analiste otomatik e-posta bildirimi yapan basit bir akış kurdum. Ardından XSS ve SSH parola denemesi senaryolarıyla akışı uçtan uca test ettim ve uyarıları DFIR-IRIS'te inceledim.</p>
+      <h2>Bileşenler</h2>
+      <ul><li><b>Wazuh:</b> resmi hazır imajdan kuruldu (Wazuh manager, indexer ve dashboard). Ubuntu ve Windows makinelerde Wazuh ajanı.</li><li><b>Shuffle:</b> ayrı bir sanal makinede Docker ile. Wazuh'tan gelen uyarıları bir webhook tetikleyicisiyle alıyor.</li><li><b>DFIR-IRIS:</b> test amaçlı Shuffle ile aynı makinede Docker ile. Uyarı inceleme ve vaka yönetimi için.</li><li><b>Kali Linux:</b> saldırı simülasyonları için.</li><li><b>Ubuntu:</b> SSH açık ve DVWA çalışan hedef makine.</li></ul>
+      <h2>Wazuh → Shuffle entegrasyonu</h2>
+      <p>Shuffle'da bir webhook oluşturup adresini Wazuh sunucusundaki <code>ossec.conf</code> dosyasına integration bloğu olarak ekledim. <code>level</code> 10 olduğu için yalnızca seviye 10 ve üzeri uyarılar Shuffle'a gidiyor. (Görselde webhook kimliğini gizledim.)</p>
+      <figure><img src="/assets/img/yazilar/shuffle/01.webp" width="634" height="135" alt="ossec.conf içinde Shuffle integration bloğu, webhook kimliği gizlenmiş" loading="lazy" decoding="async"><figcaption>ossec.conf'taki Shuffle entegrasyonu.</figcaption></figure>
+      <pre><code>&lt;integration&gt;
+  &lt;name&gt;shuffle&lt;/name&gt;
+  &lt;hook_url&gt;http://SHUFFLE_ADRESI:3001/api/v1/hooks/WEBHOOK_ID&lt;/hook_url&gt;
+  &lt;level&gt;10&lt;/level&gt;
+  &lt;alert_format&gt;json&lt;/alert_format&gt;
+&lt;/integration&gt;</code></pre>
+      <p>Akışta webhook'tan gelen JSON'dan kural açıklaması, seviye, ajan adı, tam log ve zaman gibi alanları seçtim.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/02.webp" width="1400" height="119" alt="Shuffle workflow çıktısında Wazuh uyarısı" loading="lazy" decoding="async"><figcaption>Shuffle'a ulaşan bir Wazuh uyarısının çıktısı.</figcaption></figure>
+      <h2>E-posta bildirimi</h2>
+      <p>Uyarı alanlarını bir e-posta şablonuna yerleştirip gönderen kısa bir Python adımı yazdım (<code>smtplib</code>). Görseldeki gönderici bilgileri boş bırakıldı. Not: Gerçek bir kurulumda SMTP bilgileri koda yazılmamalı; uygulama parolası ve Shuffle'ın gizli değişken/kimlik bilgisi alanları kullanılmalı.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/03.webp" width="1400" height="610" alt="Shuffle içinde e-posta gönderen Python kodu" loading="lazy" decoding="async"><figcaption>E-posta adımının Python kodu.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/04.webp" width="721" height="313" alt="Shuffle workflow: Webhook, Received Wazuh ve Mail Sender adımları" loading="lazy" decoding="async"><figcaption>Akışın son hali: webhook → uyarıyı ayrıştırma → e-posta.</figcaption></figure>
+      <h2>Senaryo 1: XSS</h2>
+      <p>DVWA'nın reflected XSS sayfasına script içeren bir istek gönderdim. Wazuh 31106 ("A web attack returned code 200") üretti; Suricata da URI'de script etiketi imzasıyla uyarı verdi.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/05.webp" width="880" height="103" alt="XSS için Wazuh 31106 ve Suricata uyarıları" loading="lazy" decoding="async"><figcaption>XSS isteğinin Wazuh ve Suricata uyarıları.</figcaption></figure>
+      <p>Seviye eşiği geçildiği için uyarı Shuffle'a gitti ve e-posta geldi. Alıcı adresi görselde görünmüyor.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/06.webp" width="1000" height="610" alt="Shuffle&#x27;ın gönderdiği XSS uyarı e-postası" loading="lazy" decoding="async"><figcaption>Otomatik gelen XSS bildirimi.</figcaption></figure>
+      <p>E-postadaki bilgilerle IRIS'e geçip uyarının tam logunu ve MITRE eşlemesini inceledim. 200 kodu isteğin sunucu tarafından işlendiğini gösterir; script'in tarayıcıda çalıştığını tek başına kanıtlamaz.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/07.webp" width="1050" height="390" alt="DFIR-IRIS&#x27;te web attack returned code 200 uyarısı" loading="lazy" decoding="async"><figcaption>XSS uyarısı IRIS'te.</figcaption></figure>
+      <h2>Senaryo 2: SSH parola denemesi</h2>
+      <p>SSH'ye çok sayıda hatalı parola denemesi yaptım. Wazuh tekil denemeler için 5760, eşik aşılınca 5763 (seviye 10, brute force) üretti; e-posta yalnızca 5763 için geldi.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/08.webp" width="886" height="232" alt="sshd authentication failed ve brute force uyarıları" loading="lazy" decoding="async"><figcaption>Tekil başarısız girişler (5760) ve brute force uyarısı (5763).</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/09.webp" width="1000" height="597" alt="Shuffle&#x27;ın gönderdiği SSH brute force e-postası" loading="lazy" decoding="async"><figcaption>SSH brute force bildirimi.</figcaption></figure>
+      <p>Bir not: E-postadaki ve IRIS'teki örnek logda kaynak <code>127.0.0.1</code> görünüyor; yani bu kayıt, Kali'den değil, makinenin kendi üzerinden yaptığım bir denemeye ait. Akışın çalıştığını gösteriyor ama kaynak IP üzerinden yorum yaparken buna dikkat etmek gerekiyor.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/10.webp" width="1050" height="314" alt="DFIR-IRIS&#x27;te sshd brute force uyarısı" loading="lazy" decoding="async"><figcaption>SSH brute force uyarısı IRIS'te.</figcaption></figure>
+      <h2>Ne öğrendim</h2>
+      <ul><li>Webhook ile SIEM'den otomasyon aracına veri akışı kurmayı.</li><li>Bildirim için seviye eşiği seçmenin önemini: düşük eşik e-posta yağmuruna, yüksek eşik kaçan uyarılara yol açar.</li><li>Gizli bilgilerin (webhook kimliği, SMTP parolası) koddan ve ekran görüntülerinden uzak tutulması gerektiğini.</li><li>Otomatik bildirimin analizi değil, analiste ulaşma süresini kısalttığını.</li></ul>
+    </div>
+    <footer class="post__foot">
+      <a class="more" href="/#yazilar">← Tüm yazılar</a>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Fatih UYSAL</span>
+    <nav aria-label="Profiller">
+      <a href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn</a>
+      <a href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

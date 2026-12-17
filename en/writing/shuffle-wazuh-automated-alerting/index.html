@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automated Alert Notifications with Shuffle and Wazuh | Fatih UYSAL</title>
+<meta name="description" content="Sending Wazuh alerts to Shuffle through a webhook in a lab, emailing them automatically and testing with XSS and SSH password-guessing scenarios.">
+<meta name="author" content="Fatih UYSAL">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="canonical" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/">
+<link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/shuffle-wazuh-otomatik-bildirim/">
+<link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/">
+<link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fatih UYSAL">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:url" content="https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/">
+<meta property="og:title" content="Automated Alert Notifications with Shuffle and Wazuh">
+<meta property="og:description" content="Sending Wazuh alerts to Shuffle through a webhook in a lab, emailing them automatically and testing with XSS and SSH password-guessing scenarios.">
+<meta property="og:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2025-06-24">
+<meta property="article:author" content="https://fatihuysal.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Automated Alert Notifications with Shuffle and Wazuh">
+<meta name="twitter:description" content="Sending Wazuh alerts to Shuffle through a webhook in a lab, emailing them automatically and testing with XSS and SSH password-guessing scenarios.">
+<meta name="twitter:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/main.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Automated Alert Notifications with Shuffle and Wazuh",
+  "description": "Sending Wazuh alerts to Shuffle through a webhook in a lab, emailing them automatically and testing with XSS and SSH password-guessing scenarios.",
+  "inLanguage": "en",
+  "datePublished": "2025-06-24",
+  "dateModified": "2026-12-17",
+  "url": "https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/",
+  "mainEntityOfPage": "https://fatihuysal.com/en/writing/shuffle-wazuh-automated-alerting/",
+  "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
+  "author": {
+    "@type": "Person",
+    "@id": "https://fatihuysal.com/#person",
+    "name": "Fatih UYSAL",
+    "url": "https://fatihuysal.com/"
+  },
+  "isPartOf": {
+    "@id": "https://fatihuysal.com/#website"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#icerik">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/en/"><b>Fatih UYSAL</b></a>
+    <nav class="nav nav--post" aria-label="Main menu">
+      <a href="/en/#writing">← All writing</a>
+      <div class="lang"><a href="/yazilar/shuffle-wazuh-otomatik-bildirim/" hreflang="tr" lang="tr">TR</a> / <span aria-current="page">EN</span></div>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik" class="post">
+  <article class="wrap">
+    <header class="post__head">
+      <p class="label eyebrow">SOAR</p>
+      <h1>Automated Alert Notifications with Shuffle and Wazuh</h1>
+      <p class="post__sub">Getting high-severity Wazuh alerts to an analyst by email through Shuffle and reviewing them in DFIR-IRIS.</p>
+      <p class="post__meta label"><time datetime="2025-06-24">24 June 2025</time> · 3 min read</p>
+    </header>
+    <div class="post__body">
+      <p>In this lab I built a simple flow that sends high-severity Wazuh alerts to Shuffle through a webhook and emails the analyst automatically. I then tested it end to end with an XSS and an SSH password-guessing scenario and reviewed the alerts in DFIR-IRIS.</p>
+      <h2>Components</h2>
+      <ul><li><b>Wazuh:</b> installed from the official ready-made image (Wazuh manager, indexer and dashboard). Wazuh agents on Ubuntu and Windows machines.</li><li><b>Shuffle:</b> on a separate VM with Docker, receiving Wazuh alerts through a webhook trigger.</li><li><b>DFIR-IRIS:</b> on the same machine as Shuffle, with Docker, for testing. Used for alert review and case management.</li><li><b>Kali Linux:</b> for the attack simulations.</li><li><b>Ubuntu:</b> the target, with SSH open and DVWA running.</li></ul>
+      <h2>Wazuh → Shuffle integration</h2>
+      <p>I created a webhook in Shuffle and added its URL as an integration block in <code>ossec.conf</code> on the Wazuh server. With <code>level</code> set to 10, only alerts of level 10 and above go to Shuffle. (The webhook ID is hidden in the screenshot.)</p>
+      <figure><img src="/assets/img/yazilar/shuffle/01.webp" width="634" height="135" alt="Shuffle integration block in ossec.conf, webhook ID hidden" loading="lazy" decoding="async"><figcaption>The Shuffle integration in ossec.conf.</figcaption></figure>
+      <pre><code>&lt;integration&gt;
+  &lt;name&gt;shuffle&lt;/name&gt;
+  &lt;hook_url&gt;http://SHUFFLE_HOST:3001/api/v1/hooks/WEBHOOK_ID&lt;/hook_url&gt;
+  &lt;level&gt;10&lt;/level&gt;
+  &lt;alert_format&gt;json&lt;/alert_format&gt;
+&lt;/integration&gt;</code></pre>
+      <p>In the workflow I picked fields from the incoming JSON: rule description, level, agent name, full log and timestamp.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/02.webp" width="1400" height="119" alt="Wazuh alert in the Shuffle workflow output" loading="lazy" decoding="async"><figcaption>A Wazuh alert arriving in Shuffle.</figcaption></figure>
+      <h2>Email notification</h2>
+      <p>I wrote a short Python step (<code>smtplib</code>) that puts the alert fields into an email template and sends it. The sender details in the screenshot are blank. Note: in a real setup SMTP credentials shouldn't be hardcoded; use an app password and Shuffle's secret/credential storage.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/03.webp" width="1400" height="610" alt="Python code that sends email inside Shuffle" loading="lazy" decoding="async"><figcaption>The Python code of the email step.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/04.webp" width="721" height="313" alt="Shuffle workflow: Webhook, Received Wazuh and Mail Sender steps" loading="lazy" decoding="async"><figcaption>The final flow: webhook → parse alert → email.</figcaption></figure>
+      <h2>Scenario 1: XSS</h2>
+      <p>I sent a request containing a script to DVWA's reflected XSS page. Wazuh raised 31106 ("A web attack returned code 200") and Suricata alerted on a script tag in the URI.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/05.webp" width="880" height="103" alt="Wazuh 31106 and Suricata alerts for XSS" loading="lazy" decoding="async"><figcaption>Wazuh and Suricata alerts for the XSS request.</figcaption></figure>
+      <p>Because the level threshold was met, the alert went to Shuffle and the email arrived. The recipient address isn't visible in the screenshot.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/06.webp" width="1000" height="610" alt="XSS alert email sent by Shuffle" loading="lazy" decoding="async"><figcaption>The automatic XSS notification (in Turkish).</figcaption></figure>
+      <p>Using the details in the email I moved to IRIS and reviewed the full log and MITRE mapping. A 200 code shows the server processed the request; on its own it doesn't prove the script ran in a browser.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/07.webp" width="1050" height="390" alt="Web attack returned code 200 alert in DFIR-IRIS" loading="lazy" decoding="async"><figcaption>The XSS alert in IRIS.</figcaption></figure>
+      <h2>Scenario 2: SSH password guessing</h2>
+      <p>I made many failed password attempts over SSH. Wazuh raised 5760 for individual failures and 5763 (level 10, brute force) once the threshold was crossed; the email was sent only for 5763.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/08.webp" width="886" height="232" alt="sshd authentication failed and brute force alerts" loading="lazy" decoding="async"><figcaption>Individual failures (5760) and the brute force alert (5763).</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/09.webp" width="1000" height="597" alt="SSH brute force email sent by Shuffle" loading="lazy" decoding="async"><figcaption>The SSH brute force notification (in Turkish).</figcaption></figure>
+      <p>A note: the sample log in the email and in IRIS shows the source as <code>127.0.0.1</code>, so that record belongs to an attempt made from the machine itself, not from Kali. It shows the flow works, but it matters when drawing conclusions from the source IP.</p>
+      <figure><img src="/assets/img/yazilar/shuffle/10.webp" width="1050" height="314" alt="sshd brute force alert in DFIR-IRIS" loading="lazy" decoding="async"><figcaption>The SSH brute force alert in IRIS.</figcaption></figure>
+      <h2>What I learned</h2>
+      <ul><li>How to move data from a SIEM to an automation tool with a webhook.</li><li>Why the notification threshold matters: too low floods the inbox, too high misses alerts.</li><li>That secrets (webhook IDs, SMTP passwords) belong neither in code nor in screenshots.</li><li>That automatic notification shortens the time to reach an analyst; it doesn't replace the analysis.</li></ul>
+    </div>
+    <footer class="post__foot">
+      <a class="more" href="/en/#writing">← All writing</a>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Fatih UYSAL</span>
+    <nav aria-label="Profiles">
+      <a href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn</a>
+      <a href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

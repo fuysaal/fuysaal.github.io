@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme | Fatih UYSAL</title>
+<meta name="description" content="Lab ortamında Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows makinelerin izlenmesi: web saldırıları, parola denemeleri, RDP ve hesap olayları için oluşan uyarılar.">
+<meta name="author" content="Fatih UYSAL">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="canonical" href="https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/">
+<link rel="alternate" hreflang="tr" href="https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/">
+<link rel="alternate" hreflang="en" href="https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/">
+<link rel="alternate" hreflang="x-default" href="https://fatihuysal.com/en/writing/wazuh-suricata-sysmon-monitoring/">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fatih UYSAL">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/">
+<meta property="og:title" content="Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme">
+<meta property="og:description" content="Lab ortamında Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows makinelerin izlenmesi: web saldırıları, parola denemeleri, RDP ve hesap olayları için oluşan uyarılar.">
+<meta property="og:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2025-04-26">
+<meta property="article:author" content="https://fatihuysal.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme">
+<meta name="twitter:description" content="Lab ortamında Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows makinelerin izlenmesi: web saldırıları, parola denemeleri, RDP ve hesap olayları için oluşan uyarılar.">
+<meta name="twitter:image" content="https://fatihuysal.com/assets/img/og-cover.jpg">
+
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-tight-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/main.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme",
+  "description": "Lab ortamında Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows makinelerin izlenmesi: web saldırıları, parola denemeleri, RDP ve hesap olayları için oluşan uyarılar.",
+  "inLanguage": "tr",
+  "datePublished": "2025-04-26",
+  "dateModified": "2026-12-17",
+  "url": "https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/",
+  "mainEntityOfPage": "https://fatihuysal.com/yazilar/wazuh-suricata-sysmon-izleme/",
+  "image": "https://fatihuysal.com/assets/img/og-cover.jpg",
+  "author": {
+    "@type": "Person",
+    "@id": "https://fatihuysal.com/#person",
+    "name": "Fatih UYSAL",
+    "url": "https://fatihuysal.com/"
+  },
+  "isPartOf": {
+    "@id": "https://fatihuysal.com/#website"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><b>Fatih UYSAL</b></a>
+    <nav class="nav nav--post" aria-label="Ana menü">
+      <a href="/#yazilar">← Tüm yazılar</a>
+      <div class="lang"><span aria-current="page">TR</span> / <a href="/en/writing/wazuh-suricata-sysmon-monitoring/" hreflang="en" lang="en">EN</a></div>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik" class="post">
+  <article class="wrap">
+    <header class="post__head">
+      <p class="label eyebrow">SIEM · IDS</p>
+      <h1>Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme</h1>
+      <p class="post__sub">Host logları ve ağ trafiğini birlikte izleyip hangi senaryonun hangi uyarıyı ürettiğini incelemek.</p>
+      <p class="post__meta label"><time datetime="2025-04-26">26 Nisan 2025</time> · 4 dk okuma</p>
+    </header>
+    <div class="post__body">
+      <p>Bu, Wazuh ile yaptığım ilk kapsamlı lab çalışmalarından biri. Ubuntu ve Windows makinelere ajan kurup Ubuntu tarafına Suricata, Windows tarafına Sysmon ekledim; ardından web, parola denemesi ve Windows hesap senaryoları çalıştırıp hangi uyarıların oluştuğunu inceledim.</p>
+      <h2>Ortam</h2>
+      <ul><li><b>Wazuh sunucusu:</b> resmi OVA imajı (Amazon Linux 2023 tabanlı; Wazuh manager, indexer, dashboard ve Filebeat hazır geliyor). Kurulumu çok hızlandırdı.</li><li><b>Ubuntu 22.04 ajanı:</b> Apache üzerinde DVWA, SSH ve FTP; ağ trafiği için Suricata IDS. Suricata uyarıları Wazuh ajanıyla sunucuya gidiyor.</li><li><b>Windows 10 ajanı (192.168.0.39):</b> Sysmon ve Wazuh ajanı. Windows olay günlükleri ve Sysmon kayıtları sunucuya iletiliyor.</li><li><b>Saldırgan:</b> Kali Linux (192.168.0.47).</li></ul>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/01.webp" width="1400" height="728" alt="Wazuh genel bakış paneli" loading="lazy" decoding="async"><figcaption>Wazuh dashboard genel görünümü.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/02.webp" width="1400" height="718" alt="Wazuh&#x27;ta Ubuntu ajanı paneli" loading="lazy" decoding="async"><figcaption>Ubuntu ajanının paneli.</figcaption></figure>
+      <h2>Ubuntu: web senaryoları</h2>
+      <h3>SQL injection</h3>
+      <p>DVWA üzerinde SQLi denemeleri Wazuh'ta 31103 (SQL injection attempt) ve aynı kaynaktan çoklu denemeler için 31152 olarak göründü.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/03.webp" width="539" height="274" alt="SQL injection attempt uyarıları, 31103 ve 31152" loading="lazy" decoding="async"><figcaption>SQLi uyarıları.</figcaption></figure>
+      <h3>XSS</h3>
+      <p>XSS isteği için Wazuh 31106, Suricata da URI'de script etiketi imzasıyla uyarı üretti.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/04.webp" width="717" height="72" alt="XSS için Wazuh 31106 ve Suricata uyarısı" loading="lazy" decoding="async"><figcaption>XSS uyarıları.</figcaption></figure>
+      <h3>Command injection</h3>
+      <p>DVWA'nın komut çalıştırma sayfasında <code>id</code> ve <code>whoami</code> gibi komutlar denedim. Burada uyarıyı Wazuh'un web kurallarından çok Suricata verdi: "Output of id command from HTTP server" imzası, sunucunun yanıtında <code>id</code> çıktısını gördüğü için tetiklendi. Bu, komutun gerçekten çalıştığına dair güçlü bir işaret.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/05.webp" width="777" height="45" alt="Suricata id command output ve whoami uyarıları" loading="lazy" decoding="async"><figcaption>Command injection'ı ağ tarafında Suricata yakaladı.</figcaption></figure>
+      <h2>Ubuntu: parola denemeleri ve ağ</h2>
+      <h3>SSH</h3>
+      <p>Çok sayıda hatalı SSH girişi Wazuh'ta 5760 ve brute force eşiği aşılınca 5763 olarak göründü.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/06.webp" width="668" height="420" alt="sshd authentication failed ve brute force uyarıları" loading="lazy" decoding="async"><figcaption>SSH denemeleri.</figcaption></figure>
+      <h3>FTP</h3>
+      <p>FTP denemeleri hem host tarafında PAM kayıtları (5503, çoklu deneme için 5551) hem ağ tarafında Suricata'nın FTP brute-force imzasıyla göründü. Aynı olayı iki farklı kaynaktan görmek, ikisinin birbirini doğrulaması açısından faydalı.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/07.webp" width="857" height="325" alt="Suricata FTP brute-force ve PAM login failed uyarıları" loading="lazy" decoding="async"><figcaption>FTP denemeleri: Suricata + PAM.</figcaption></figure>
+      <h3>ICMP ping testi</h3>
+      <p>Başka bir makineden ping atarak Suricata'nın ICMP trafiğini de raporladığını gördüm. Bu bir saldırı değil; düşük seviyeli bilgi uyarısı.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/08.webp" width="739" height="420" alt="Suricata GPL ICMP_INFO PING uyarıları" loading="lazy" decoding="async"><figcaption>ICMP ping uyarıları.</figcaption></figure>
+      <h2>Diğer uyarılar</h2>
+      <h3>Zafiyet tespiti (CVE)</h3>
+      <p>İlk raporumda bunu "güvensiz paket indirimi" diye yorumlamıştım; doğrusu, Wazuh'un Vulnerability Detection modülünün kurulu paketleri (burada php8.1 paketleri) bilinen CVE'lerle eşleştirip ürettiği uyarılar (23505/23506). Suricata ile ilgisi yok.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/09.webp" width="657" height="420" alt="Wazuh vulnerability detection CVE uyarıları" loading="lazy" decoding="async"><figcaption>Kurulu paketler için CVE eşleşmeleri.</figcaption></figure>
+      <h3>Paket yönetimi trafiği</h3>
+      <p>Sistem güncellemesi sırasında Suricata "ET POLICY GNU/Linux APT User-Agent" uyarıları üretti. Bunlar bir tehdit değil, ağda paket yöneticisi trafiği olduğunu gösteren politika/bilgi uyarıları.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/10.webp" width="1117" height="420" alt="Suricata ET POLICY APT User-Agent uyarıları" loading="lazy" decoding="async"><figcaption>APT trafiği için bilgi uyarıları.</figcaption></figure>
+      <h3>Tarama</h3>
+      <p>Suricata ayrıca FTP ve SSH port taramalarını ve libssh tabanlı sık SSH bağlantılarını işaretledi.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/11.webp" width="1035" height="420" alt="Suricata FTP/SSH tarama uyarıları" loading="lazy" decoding="async"><figcaption>Tarama uyarıları.</figcaption></figure>
+      <h3>400 kodları</h3>
+      <p>Art arda 400 (Bad Request) yanıtları 31101 kuralıyla göründü. 400, isteğin hatalı biçimlendirildiğini gösterir (kaynak bulunamadı 404'tür). Kısa sürede çok sayıda 400 ve 404, otomatik tarama veya dizin gezinme denemesine işaret edebilir.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/12.webp" width="575" height="420" alt="Web server 400 error code uyarıları, 31101" loading="lazy" decoding="async"><figcaption>400 kodları.</figcaption></figure>
+      <h3>200 dönen web saldırısı</h3>
+      <p>31106, saldırı kalıbı taşıyan bir isteğe sunucunun 200 döndüğünü söyler. Bu, isteğin işlendiğini gösterir; saldırının başarılı olduğunu tek başına kanıtlamaz, ama ilk bakılması gereken uyarılardan biridir.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/13.webp" width="669" height="99" alt="A web attack returned code 200 uyarıları, 31106" loading="lazy" decoding="async"><figcaption>31106 uyarıları.</figcaption></figure>
+      <h3>Yetkisiz sudo</h3>
+      <p>sudoers'ta olmayan bir kullanıcının sudo denemesi 5405 olarak göründü.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/14.webp" width="670" height="60" alt="Unauthorized user attempted to use sudo, 5405" loading="lazy" decoding="async"><figcaption>Yetkisiz sudo denemesi.</figcaption></figure>
+      <h2>Windows: RDP ve hesap olayları</h2>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/15.webp" width="1400" height="690" alt="Wazuh&#x27;ta Windows ajanı paneli" loading="lazy" decoding="async"><figcaption>Windows ajanının paneli.</figcaption></figure>
+      <h3>RDP parola denemesi</h3>
+      <p>Kali'den RDP'ye parola denemeleri yaptım. Wazuh 60122 (logon failure), çoklu başarısızlık için 60204 ve 60115 ("User account locked out") üretti. Test sırasında hesabın kilitlenmesinin nedeni bu son uyarı: Windows'ta hesap kilitleme politikası devreye girmiş. İlk raporumda bunu sistemin aşırı yüklenmesine bağlamıştım; loglar politikanın çalıştığını gösteriyor.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/16.webp" width="779" height="395" alt="RDP logon failure ve account locked out uyarıları" loading="lazy" decoding="async"><figcaption>RDP denemeleri ve hesap kilitlenmesi.</figcaption></figure>
+      <h3>Başarılı RDP bağlantısı</h3>
+      <p>Testten sonra normal bir RDP bağlantısı yaptım. Wazuh RDP oturumunu (92653), yeni oturuma özel yetki atanmasını (67028) ve NTLM ile uzak oturum açılışı için "possible pass-the-hash" uyarısını (92657) gösterdi. Bu son uyarı burada meşru bir bağlantıya ait; kural, NTLM ile RDP girişlerinin doğrulanmasını istiyor. Gerçek ortamda kaynağın beklenen bir yönetici makinesi olup olmadığına bakılmalı.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/17.webp" width="1400" height="287" alt="RDP logon, special privileges ve NTLM pass-the-hash uyarıları" loading="lazy" decoding="async"><figcaption>Meşru RDP bağlantısının bıraktığı izler.</figcaption></figure>
+      <h3>Yeni kullanıcı ve admin grubu</h3>
+      <p>Son olarak yeni bir yerel kullanıcı oluşturup Administrators grubuna ekledim. Wazuh kullanıcı oluşturma (60109), grup değişikliği (60170, 60160) ve <code>net.exe</code> ile hesap keşfi (92039) uyarılarını üretti. Bu, kalıcılık için sık kullanılan bir adımın görünür olduğunu gösteriyor.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-suricata/18.webp" width="717" height="329" alt="User created, group changed ve net.exe discovery uyarıları" loading="lazy" decoding="async"><figcaption>Kullanıcı oluşturma ve admin grubuna ekleme.</figcaption></figure>
+      <h2>Sonuç</h2>
+      <ul><li>Host logları (Wazuh) ve ağ trafiği (Suricata) birlikte daha net bir resim veriyor; command injection'ı yakalayan Suricata'ydı.</li><li>Her uyarı saldırı değil: APT User-Agent ve ICMP uyarıları bilgi amaçlı; CVE uyarıları ise yama önceliği için.</li><li>"Tespit edildi" ile "başarılı oldu" ayrımını loglara dayanarak yapmak gerekiyor; 200 yanıtı ve kilitlenen hesap gibi durumlarda ilk yorumumu sonradan düzelttim.</li><li>Bir sonraki adım olarak bu senaryoları daha az gürültülü kurallar ve korelasyonla iyileştirmek.</li></ul>
+    </div>
+    <footer class="post__foot">
+      <a class="more" href="/#yazilar">← Tüm yazılar</a>
+    </footer>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Fatih UYSAL</span>
+    <nav aria-label="Profiller">
+      <a href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn</a>
+      <a href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

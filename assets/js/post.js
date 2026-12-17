@@ -30,6 +30,26 @@
     });
   }
 
+  /* ---------- contents: open on wide screens, highlight current section ---------- */
+  const toc = document.querySelector(".post__toc details");
+  if (toc) {
+    const wide = window.matchMedia("(min-width: 1200px)");
+    const sync = () => { if (wide.matches) toc.open = true; };
+    sync();
+    wide.addEventListener("change", sync);
+    const links = [...toc.querySelectorAll("a")];
+    const heads = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean);
+    links.forEach((a) => a.addEventListener("click", () => { if (!wide.matches) toc.open = false; }));
+    const mark = () => {
+      let cur = heads[0];
+      heads.forEach((h) => { if (h.getBoundingClientRect().top < innerHeight * 0.3) cur = h; });
+      links.forEach((a) => a.classList.toggle("is-active", cur && a.hash === "#" + cur.id));
+    };
+    let t2 = false;
+    addEventListener("scroll", () => { if (!t2) { t2 = true; requestAnimationFrame(() => { t2 = false; mark(); }); } }, { passive: true });
+    mark();
+  }
+
   /* ---------- lightbox ---------- */
   const imgs = document.querySelectorAll(".post__body figure img");
   if (!imgs.length) return;
@@ -53,7 +73,7 @@
     box.setAttribute("aria-label", img.alt || (en ? "Image" : "Görsel"));
     const fig = document.createElement("figure");
     const big = document.createElement("img");
-    big.src = img.currentSrc || img.src;
+    big.src = img.src;
     big.alt = img.alt;
     fig.append(big);
     const cap = img.closest("figure").querySelector("figcaption");

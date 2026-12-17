@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <title>Fatih UYSAL | Security Researcher and Analyst</title>
 <meta name="description" content="Fatih UYSAL, security researcher and analyst. Threat hunting, log and telemetry analysis, detection of attack techniques, web and API security, local LLMs. Experience, skills, lab projects and technical writing.">
 <meta name="author" content="Fatih UYSAL">
@@ -53,16 +54,25 @@
       "name": "Fatih UYSAL | Security Researcher and Analyst",
       "inLanguage": "en",
       "dateModified": "2026-12-07",
-      "isPartOf": { "@id": "https://fatihuysal.com/#website" },
-      "mainEntity": { "@id": "https://fatihuysal.com/#person" }
+      "isPartOf": {
+        "@id": "https://fatihuysal.com/#website"
+      },
+      "mainEntity": {
+        "@id": "https://fatihuysal.com/#person"
+      }
     },
     {
       "@type": "WebSite",
       "@id": "https://fatihuysal.com/#website",
       "url": "https://fatihuysal.com/",
       "name": "Fatih UYSAL",
-      "inLanguage": ["tr", "en"],
-      "publisher": { "@id": "https://fatihuysal.com/#person" }
+      "inLanguage": [
+        "tr",
+        "en"
+      ],
+      "publisher": {
+        "@id": "https://fatihuysal.com/#person"
+      }
     },
     {
       "@type": "Person",
@@ -72,25 +82,93 @@
       "url": "https://fatihuysal.com/en/",
       "jobTitle": "Security Researcher and Analyst",
       "description": "Security researcher and analyst who studies attack techniques from the detection and analysis side. SIEM and EDR/XDR alert analysis, threat hunting, incident response, digital risk protection, web application and API security.",
-      "worksFor": { "@type": "Organization", "name": "ZeroFense" },
+      "worksFor": {
+        "@type": "Organization",
+        "name": "ZeroFense"
+      },
       "hasOccupation": {
         "@type": "Occupation",
         "name": "SOC Analyst",
         "occupationalCategory": "15-1212.00",
         "skills": "Alert Triage, Log Analysis, Threat Hunting, Incident Response, PowerShell Script Analysis, Phishing Triage, SIEM, EDR, XDR, Digital Risk Protection, Web Application Security, API Security"
       },
-      "address": { "@type": "PostalAddress", "addressLocality": "Bursa", "addressCountry": "TR" },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Bursa",
+        "addressCountry": "TR"
+      },
       "alumniOf": [
-        { "@type": "CollegeOrUniversity", "name": "Anadolu University" },
-        { "@type": "CollegeOrUniversity", "name": "Kütahya Dumlupınar University" }
+        {
+          "@type": "CollegeOrUniversity",
+          "name": "Anadolu University"
+        },
+        {
+          "@type": "CollegeOrUniversity",
+          "name": "Kütahya Dumlupınar University"
+        }
       ],
-      "knowsLanguage": ["tr", "en"],
-      "knowsAbout": ["Security Operations", "SOC", "SIEM", "EDR", "XDR", "Alert Triage", "Log Analysis", "Threat Hunting", "Incident Response", "PowerShell Script Analysis", "Phishing Triage", "Playbook Development", "Cyber Threat Intelligence", "Digital Risk Protection", "MITRE ATT&CK", "Wazuh", "IBM QRadar", "Splunk", "SentinelOne", "DFIR-IRIS", "Web Application Security", "API Security", "OWASP Top 10", "Bug Bounty", "Purple Team", "Detection Validation", "GraphQL Security", "JWT", "Large Language Models", "Local LLM", "Linux", "Nmap", "Metasploit", "Virtualization"],
+      "knowsLanguage": [
+        "tr",
+        "en"
+      ],
+      "knowsAbout": [
+        "Security Operations",
+        "SOC",
+        "SIEM",
+        "EDR",
+        "XDR",
+        "Alert Triage",
+        "Log Analysis",
+        "Threat Hunting",
+        "Incident Response",
+        "PowerShell Script Analysis",
+        "Phishing Triage",
+        "Playbook Development",
+        "Cyber Threat Intelligence",
+        "Digital Risk Protection",
+        "MITRE ATT&CK",
+        "Wazuh",
+        "IBM QRadar",
+        "Splunk",
+        "SentinelOne",
+        "DFIR-IRIS",
+        "Web Application Security",
+        "API Security",
+        "OWASP Top 10",
+        "Bug Bounty",
+        "Purple Team",
+        "Detection Validation",
+        "GraphQL Security",
+        "JWT",
+        "Large Language Models",
+        "Local LLM",
+        "Linux",
+        "Nmap",
+        "Metasploit",
+        "Virtualization"
+      ],
       "sameAs": [
         "https://www.linkedin.com/in/fuysaal/",
         "https://github.com/fuysaal",
         "https://siberhavadis.com/author/fatih-uysal/"
       ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Fuyplex",
+      "description": "A free, open-source SSH and SFTP client and terminal for Windows, Linux and macOS. The macOS build is experimental.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows, Linux, macOS",
+      "url": "https://github.com/fuysaal/fuyplex",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@id": "https://fatihuysal.com/#person"
+      }
     }
   ]
 }
@@ -337,10 +415,36 @@
     </div>
   </section>
 
+  <section class="section section--line" id="open-source" aria-labelledby="h-open-source">
+    <div class="wrap">
+      <div class="split">
+        <div class="split__head" data-reveal>
+          <p class="label">05</p>
+          <h2 id="h-open-source">Open source</h2>
+        </div>
+        <p class="intro" data-reveal>A tool I built for my own use and released as open source.</p>
+      </div>
+      <article class="oss" data-reveal>
+        <div class="oss__text">
+          <p class="label" lang="en">SSH · SFTP · Terminal</p>
+          <h3>Fuyplex</h3>
+          <p>A free SSH and SFTP client and terminal for Windows, Linux and macOS. No account, no telemetry, and nothing is sent anywhere. The macOS build is experimental for now.</p>
+          <ul class="oss__feats"><li>SSH, SFTP, Telnet, serial and RDP connections</li><li>Port forwarding and jump hosts</li><li>Host and SSH key management</li><li>Session recording in asciinema format</li></ul>
+          <p class="oss__meta label" lang="en"><span>Windows · Linux · macOS</span><span>Electron · Apache-2.0</span></p>
+          <div class="card__links">
+            <a class="pill" href="https://github.com/fuysaal/fuyplex" target="_blank" rel="noopener">View on GitHub <span class="arr">↗</span></a>
+            <a class="pill pill--ghost" href="https://github.com/fuysaal/fuyplex/releases/latest" target="_blank" rel="noopener">Download latest release <span class="arr">↗</span></a>
+          </div>
+        </div>
+        <figure class="oss__shot"><img src="/assets/img/fuyplex.webp" srcset="/assets/img/fuyplex-600.webp 600w, /assets/img/fuyplex.webp 1110w" sizes="(min-width: 961px) 560px, calc(100vw - 40px)" width="1110" height="675" alt="Fuyplex interface: a grouped host list on the left and two split terminal panes on the right." loading="lazy" decoding="async"></figure>
+      </article>
+    </div>
+  </section>
+
   <section class="section section--line" id="writing" aria-labelledby="h-writing">
     <div class="wrap split">
       <div class="split__head" data-reveal>
-        <p class="label">05</p>
+        <p class="label">06</p>
         <h2 id="h-writing">Writing</h2>
         <p>Lab write-ups on this site, articles introducing security products and technologies on Siber Havadis (in Turkish).</p>
       </div>
@@ -369,7 +473,7 @@
   <section class="section section--line" id="education" aria-labelledby="h-education">
     <div class="wrap split">
       <div class="split__head" data-reveal>
-        <p class="label">06</p>
+        <p class="label">07</p>
         <h2 id="h-education">Education and professional development</h2>
       </div>
       <div>
@@ -394,11 +498,11 @@
   <section class="section section--line contact" id="contact" aria-labelledby="h-contact">
     <div class="wrap split">
       <div class="split__head" data-reveal>
-        <p class="label">07</p>
+        <p class="label">08</p>
         <h2 id="h-contact">Contact</h2>
       </div>
       <div class="contact__btns" data-reveal>
-        <a class="btn btn--solid" href="mailto:fuysaal@proton.me">fuysaal@proton.me <span class="arr">→</span></a>
+        <a class="btn btn--solid" href="mailto:fuysaal@proton.me">Send an email <span class="arr">→</span></a>
         <a class="btn btn--ghost" href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn <span class="arr">↗</span></a>
         <a class="btn btn--ghost" href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub <span class="arr">↗</span></a>
       </div>

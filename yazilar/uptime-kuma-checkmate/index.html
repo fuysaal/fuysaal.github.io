@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <title>Uptime Kuma ve Checkmate ile Servis İzleme | Fatih UYSAL</title>
 <meta name="description" content="Lab ortamında Uptime Kuma ve Checkmate&#x27;in Docker ile kurulumu, Wazuh sunucusu için izleme kontrolleri, durum sayfası ve iki aracın karşılaştırması.">
 <meta name="author" content="Fatih UYSAL">
@@ -79,16 +80,18 @@
 </header>
 
 <main id="icerik" class="post">
-  <article class="wrap">
+  <article class="wrap post__grid">
     <header class="post__head">
-      <p class="label eyebrow">Monitoring</p>
+      <p class="label eyebrow" lang="en">Monitoring</p>
       <h1>Uptime Kuma ve Checkmate ile Servis İzleme</h1>
       <p class="post__sub">İki açık kaynak izleme aracını Docker üzerinde kurmak, lab servislerini izlemek ve karşılaştırmak.</p>
       <p class="post__meta label">3 dk okuma</p>
     </header>
+    <aside class="post__lab" aria-label="Lab ortamı"><p class="label eyebrow">Lab ortamı</p><dl><div><dt class="label">Sistemler</dt><dd>Docker</dd><dd>Docker Compose</dd></div><div><dt class="label">Araçlar</dt><dd>Uptime Kuma</dd><dd>Checkmate</dd></div></dl><p class="post__lab-note">Tüm testler kendi izole lab ortamımda yapıldı.</p></aside>
+    <nav class="post__toc" aria-label="İçindekiler"><details><summary class="label">İçindekiler</summary><ol><li><a href="#1-uptime-kuma">1. Uptime Kuma</a></li><li><a href="#2-checkmate">2. Checkmate</a></li><li><a href="#3-durum-sayfasi">3. Durum sayfası</a></li><li><a href="#hangisini-kullaniyorum">Hangisini kullanıyorum?</a></li></ol></details></nav>
     <div class="post__body">
       <p>Lab'ımda bir SIEM sunucusu, birkaç ajan ve deneme için açtığım servisler var. Bunların yalnızca kurulu olması yetmiyor. Alarmları toplayan sistemin kendisi düştüğünde, bunu bana haber verecek ayrı bir şey olması gerekiyor. Bu boşluğu kapatmak için iki açık kaynak izleme aracını, <a href="https://uptimekuma.org/" target="_blank" rel="noopener">Uptime Kuma</a> ve <a href="https://checkmate.so/" target="_blank" rel="noopener">Checkmate</a>'i Docker üzerinde kurup yan yana denedim.</p>
-      <h2>1. Uptime Kuma</h2>
+      <h2 id="1-uptime-kuma">1. Uptime Kuma</h2>
       <p>Uptime Kuma sadece bir ping aracı değil. HTTP, TCP port, DNS ve veritabanı gibi farklı kontrol türleri sunuyor. Bir servisin ping'e yanıt vermesi, uygulamanın çalıştığı anlamına gelmiyor. Makine ayakta olup web servisi çökmüş olabilir. Bu yüzden her servisi kendi protokolüyle kontrol etmek daha doğru sonuç veriyor.</p>
       <h3>Docker ile kurulum ve kalıcı veri</h3>
       <p>Resmi dokümantasyondaki tek satırlık komutla kurdum. Komuttaki en önemli parça <code>-v</code> parametresi:</p>
@@ -96,8 +99,8 @@
       <p>Konteynerler geçicidir. Bir konteyneri silip yeni sürümüyle yeniden oluşturduğunuzda içinde ne varsa gider. <code>-v uptime-kuma:/app/data</code> ile Uptime Kuma'nın ayarlarını ve izleme geçmişini tuttuğu <code>/app/data</code> dizinini kalıcı bir Docker volume'una bağladım. İmajı güncellediğimde kontroller ve geçmiş olduğu gibi kalıyor. <code>--restart=always</code> da makine yeniden başladığında aracın kendiliğinden ayağa kalkmasını sağlıyor. İzleme aracının kendisi kapalı kalırsa hiçbir şeyi izleyemez.</p>
       <h3>Kurduğum kontroller</h3>
       <p>Arayüze <code>http://localhost:3001</code> adresinden girip yönetici hesabını oluşturduktan sonra ilk olarak Wazuh sunucusunu izlemeye aldım. SSH servisi için 22 numaralı porta TCP kontrolü, Wazuh Dashboard için de HTTP kontrolü ekledim. İkisini ayrı tutmamın nedeni, farklı arızaları ayırt edebilmek. SSH açık ama dashboard kapalıysa sorun makinede değil, Wazuh servislerinde. Bunların yanında birkaç servis için ping kontrolü de ekledim. Herhangi biri düştüğünde panelde hemen görünüyor.</p>
-      <figure><img src="/assets/img/yazilar/uptime-kuma/02.webp" width="1024" height="507" alt="Uptime Kuma dashboard" loading="lazy" decoding="async"><figcaption>Uptime Kuma'da izlenen servisler.</figcaption></figure>
-      <h2>2. Checkmate</h2>
+      <figure><img src="/assets/img/yazilar/uptime-kuma/02.webp" srcset="/assets/img/yazilar/uptime-kuma/02-800.webp 800w, /assets/img/yazilar/uptime-kuma/02.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="507" alt="Uptime Kuma dashboard" loading="lazy" decoding="async"><figcaption>Uptime Kuma'da izlenen servisler.</figcaption></figure>
+      <h2 id="2-checkmate">2. Checkmate</h2>
       <p>Checkmate, Bluewave Labs'in geliştirdiği açık kaynak bir uptime ve altyapı izleme aracı. Arayüzü daha sade, ayrıca sayfa performansını ölçen bir modülü var. Uptime Kuma ile aynı servisleri izletip ikisini karşılaştırmak istedim.</p>
       <h3>Kurulum</h3>
       <p>Checkmate tek bir konteyner değil, arayüz, sunucu ve veritabanı gibi birkaç servisten oluşuyor. Bu yüzden kurulumu resmi depodaki <a href="https://github.com/bluewave-labs/Checkmate/tree/develop/docker" target="_blank" rel="noopener">Docker Compose dosyalarıyla</a> yaptım. İlgili dizinde servisleri arka planda başlattım:</p>
@@ -105,17 +108,18 @@
       <p>Ardından <code>http://localhost:52345</code> adresinden arayüze girip yönetici hesabını oluşturdum.</p>
       <h3>Kurduğum kontroller</h3>
       <p>Checkmate'te HTTP, ping ve port kontrollerinin yanında oyun sunucusu ve WebSocket kontrollerini de denedim. Wazuh sunucusunun SSH servisini ve dashboard'unu burada da izlemeye aldım. Böylece aynı servislerin sağlığını iki ayrı araçtan doğrulamış oldum.</p>
-      <figure><img src="/assets/img/yazilar/uptime-kuma/03.webp" width="1024" height="502" alt="Checkmate&#x27;te izlenen servisler" loading="lazy" decoding="async"><figcaption>Checkmate'te izlenen servisler.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/uptime-kuma/03.webp" srcset="/assets/img/yazilar/uptime-kuma/03-800.webp 800w, /assets/img/yazilar/uptime-kuma/03.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="502" alt="Checkmate&#x27;te izlenen servisler" loading="lazy" decoding="async"><figcaption>Checkmate'te izlenen servisler.</figcaption></figure>
       <p>Checkmate'in PageSpeed modülünü de kullandım. Google PageSpeed altyapısıyla web sitemin yalnızca ayakta olup olmadığını değil, performans ve erişilebilirlik puanlarını da düzenli olarak ölçüyor. Bir sayfanın açılması ile iyi açılması arasındaki farkı görmek için kullanışlı.</p>
-      <figure><img src="/assets/img/yazilar/uptime-kuma/04.webp" width="1024" height="506" alt="Checkmate PageSpeed ekranı" loading="lazy" decoding="async"><figcaption>Checkmate PageSpeed sonuçları.</figcaption></figure>
-      <h2>3. Durum sayfası</h2>
+      <figure><img src="/assets/img/yazilar/uptime-kuma/04.webp" srcset="/assets/img/yazilar/uptime-kuma/04-800.webp 800w, /assets/img/yazilar/uptime-kuma/04.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="506" alt="Checkmate PageSpeed ekranı" loading="lazy" decoding="async"><figcaption>Checkmate PageSpeed sonuçları.</figcaption></figure>
+      <h2 id="3-durum-sayfasi">3. Durum sayfası</h2>
       <p>Kontroller oturduktan sonra bütün servislerin güncel durumunu herkese açık tek bir sayfada gösteren bir durum sayfası hazırladım.</p>
-      <figure><img src="/assets/img/yazilar/uptime-kuma/05.webp" width="1024" height="397" alt="Servislerin durum sayfası" loading="lazy" decoding="async"><figcaption>Lab servislerinin durum sayfası.</figcaption></figure>
-      <h2>Hangisini kullanıyorum?</h2>
+      <figure><img src="/assets/img/yazilar/uptime-kuma/05.webp" srcset="/assets/img/yazilar/uptime-kuma/05-800.webp 800w, /assets/img/yazilar/uptime-kuma/05.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="397" alt="Servislerin durum sayfası" loading="lazy" decoding="async"><figcaption>Lab servislerinin durum sayfası.</figcaption></figure>
+      <h2 id="hangisini-kullaniyorum">Hangisini kullanıyorum?</h2>
       <p>İkisi de işini görüyor, ama kendi kullanımımda Uptime Kuma daha esnek çıktı. DNS, veritabanları ve Steam oyun sunucuları dahil daha fazla kontrol türü var. Arayüzü hızlı, Telegram, Discord ve WhatsApp gibi çok sayıda bildirim kanalını da destekliyor. Checkmate'in sade arayüzü ve PageSpeed modülü ise web sitelerinin performansını takip etmek için güzel bir artı.</p>
       <h3>Kaynaklar</h3>
       <p><a href="https://uptimekuma.org/" target="_blank" rel="noopener">Uptime Kuma</a> · <a href="https://checkmate.so/" target="_blank" rel="noopener">Checkmate</a> · <a href="https://github.com/bluewave-labs/Checkmate" target="_blank" rel="noopener">Checkmate GitHub</a></p>
     </div>
+    <section class="post__more" aria-labelledby="more-h"><h2 id="more-h" class="label">Diğer yazılar</h2><div class="post__more-grid"><a class="post-card" href="/yazilar/wazuh-sentinelone-api-entegrasyonu/"><span class="label" lang="en">SIEM · EDR</span><strong>Wazuh Kurulumu ve SentinelOne API Entegrasyonu</strong><span class="post-card__arr" aria-hidden="true">→</span></a><a class="post-card" href="/yazilar/splunk-ubuntu-alarm-senaryolari/"><span class="label" lang="en">Splunk</span><strong>Splunk ile Ubuntu Sunucuda Alarm Senaryoları</strong><span class="post-card__arr" aria-hidden="true">→</span></a></div></section>
     <footer class="post__foot">
       <a class="more" href="/#yazilar">← Tüm yazılar</a>
     </footer>

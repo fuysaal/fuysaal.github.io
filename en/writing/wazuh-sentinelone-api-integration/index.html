@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <title>Installing Wazuh and Integrating the SentinelOne API | Fatih UYSAL</title>
 <meta name="description" content="Installing Wazuh in a lab and pulling SentinelOne events into it through the API with a Python script, without extra agents: ossec.conf, custom rules and an EICAR test.">
 <meta name="author" content="Fatih UYSAL">
@@ -79,27 +80,29 @@
 </header>
 
 <main id="icerik" class="post">
-  <article class="wrap">
+  <article class="wrap post__grid">
     <header class="post__head">
-      <p class="label eyebrow">SIEM · EDR</p>
+      <p class="label eyebrow" lang="en">SIEM · EDR</p>
       <h1>Installing Wazuh and Integrating the SentinelOne API</h1>
       <p class="post__sub">Agentless collection, a Python integration script and custom Wazuh rules to bring EDR and SIEM data into one console.</p>
       <p class="post__meta label">5 min read</p>
     </header>
+    <aside class="post__lab" aria-label="Lab setup"><p class="label eyebrow">Lab setup</p><dl><div><dt class="label">Systems</dt><dd>Ubuntu 24.04 LTS</dd></div><div><dt class="label">Tools</dt><dd>Wazuh</dd><dd>SentinelOne API</dd><dd>Python</dd><dd>EICAR test file</dd></div></dl><p class="post__lab-note">All tests were run in my own isolated lab.</p></aside>
+    <nav class="post__toc" aria-label="Contents"><details><summary class="label">Contents</summary><ol><li><a href="#1-installing-wazuh">1. Installing Wazuh</a></li><li><a href="#2-why-the-api">2. Why the API?</a></li><li><a href="#3-making-wazuh-read-the-file">3. Making Wazuh read the file</a></li><li><a href="#4-an-end-to-end-test-with-eicar">4. An end-to-end test with EICAR</a></li></ol></details></nav>
     <div class="post__body">
       <p>Jumping between the EDR console and the SIEM while investigating an event wastes time and makes it harder to see the whole picture. This post covers the setup I built in my lab to bring both into one console. I did not install a second agent on the endpoints. I used SentinelOne's management API to carry its detections into Wazuh.</p>
-      <h2>1. Installing Wazuh</h2>
+      <h2 id="1-installing-wazuh">1. Installing Wazuh</h2>
       <p>I installed Wazuh on Ubuntu 24.04 LTS following the official documentation. Knowing what each part does makes it much easier to see where things can break in the later steps. The installation has four parts:</p>
       <ul><li><strong>Wazuh Indexer</strong> is the search engine that stores and indexes alerts. It is based on OpenSearch, so the filters and charts on the dashboard are served quickly from this layer.</li><li><strong>Wazuh Server</strong> is the brain. It splits every line coming from agents or external sources into fields with decoders, matches it against the ruleset and raises an alert when a threshold is crossed. Agent registrations also live here.</li><li><strong>Filebeat</strong> ships the alerts produced by the server to the indexer over TLS. If this link breaks, alerts are created on the server but never reach the dashboard.</li><li><strong>Wazuh Dashboard</strong> is the web interface where I filter and review alerts.</li></ul>
-      <figure><img src="/assets/img/yazilar/wazuh-s1-api/02.webp" width="1024" height="502" alt="Wazuh Dashboard" loading="lazy" decoding="async"><figcaption>The Wazuh Dashboard after installation.</figcaption></figure>
-      <h2>2. Why the API?</h2>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/02.webp" srcset="/assets/img/yazilar/wazuh-s1-api/02-800.webp 800w, /assets/img/yazilar/wazuh-s1-api/02.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="502" alt="Wazuh Dashboard" loading="lazy" decoding="async"><figcaption>The Wazuh Dashboard after installation.</figcaption></figure>
+      <h2 id="2-why-the-api">2. Why the API?</h2>
       <p>SentinelOne already runs on the endpoint and sends everything it collects to the management console. Installing a Wazuh agent on the same machines to collect what the EDR sees a second time would waste resources and add one more agent to manage. I wanted the Wazuh server to pull the data from the console itself instead, so the integration lives in one place: the Wazuh server.</p>
       <h3>A read-only service user</h3>
       <p>To reach the API I created a service user under <strong>Settings &gt; Users &gt; Service Users</strong> in the console and took its API token. The script only needs to read events, so read-only access is enough for a service user like this and safer.</p>
-      <figure><img src="/assets/img/yazilar/wazuh-s1-api/03.webp" width="1024" height="505" alt="Creating a service user in the SentinelOne console" loading="lazy" decoding="async"><figcaption>The service user and its API token.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/03.webp" srcset="/assets/img/yazilar/wazuh-s1-api/03-800.webp 800w, /assets/img/yazilar/wazuh-s1-api/03.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="505" alt="Creating a service user in the SentinelOne console" loading="lazy" decoding="async"><figcaption>The service user and its API token.</figcaption></figure>
       <h3>The collector script: sentinel_one.py</h3>
       <p>I wrote a small Python script on the Wazuh server. Each run, it connects to the API with the token and asks for threats created since the previous run. To avoid writing the same event twice, it reads the timestamp of the last record in <code>/var/log/sentinelone.json</code> and queries from that point on. Every event is appended to the same file as a single-line JSON object. One JSON object per line matters, because Wazuh reads the file line by line.</p>
-      <h2>3. Making Wazuh read the file</h2>
+      <h2 id="3-making-wazuh-read-the-file">3. Making Wazuh read the file</h2>
       <h3>ossec.conf</h3>
       <p>Getting the data onto disk is only half the job. Wazuh also has to know how often to run the script and which file to watch. I added these two blocks to <code>ossec.conf</code> on the server:</p>
       <pre><code>&lt;wodle name=&quot;command&quot;&gt;
@@ -153,15 +156,16 @@
   &lt;/rule&gt;
 &lt;/group&gt;</code></pre>
       <p>Rule 100603 needs some care. Here I wanted to catch four or more active threats. Wazuh's default regex engine, OS_Regex, supports neither character classes like <code>[4-9]</code> nor repetition like <code>{2,}</code>. So the expression does not work as intended with the default engine. The first version I used in the lab had the expression as it was. When I moved this post to my site I reviewed the rule, and in the version shown here I added <code>type=&quot;pcre2&quot;</code> to the field so the expression goes to the PCRE2 engine. I have not tested this corrected version with a real event in the lab.</p>
-      <h2>4. An end-to-end test with EICAR</h2>
+      <h2 id="4-an-end-to-end-test-with-eicar">4. An end-to-end test with EICAR</h2>
       <p>To test the chain I used the harmless EICAR test file. Every antivirus and EDR product recognises it as malicious, yet it contains no code that runs. I downloaded it on an endpoint:</p>
       <pre><code>curl &quot;https://secure.eicar.org/eicar.com.txt&quot; -o eicar</code></pre>
       <p>SentinelOne caught the file within seconds. On its next one-minute run the script pulled the event from the API and wrote it to the JSON file, and Wazuh read the line and raised the 100601 active threat alert. Because the script runs once a minute, a delay of up to a minute between detection and alert is expected. That is fine for a lab. Where a faster response is needed, the interval should be shorter, or a webhook should replace polling.</p>
-      <figure><img src="/assets/img/yazilar/wazuh-s1-api/04.webp" width="1024" height="241" alt="SentinelOne alerts in Wazuh" loading="lazy" decoding="async"><figcaption>SentinelOne alerts in Wazuh after the EICAR test.</figcaption></figure>
-      <p>In the end I can see an EDR detection on the endpoint on the same timeline as that machine's system and network logs. As a next step I used this setup to test the EDR with controlled attack scenarios, which I describe in <a href="/en/writing/purple-team-sentinelone-wazuh/">a separate post</a>.</p>
+      <figure><img src="/assets/img/yazilar/wazuh-s1-api/04.webp" srcset="/assets/img/yazilar/wazuh-s1-api/04-800.webp 800w, /assets/img/yazilar/wazuh-s1-api/04.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="241" alt="SentinelOne alerts in Wazuh" loading="lazy" decoding="async"><figcaption>SentinelOne alerts in Wazuh after the EICAR test.</figcaption></figure>
+      <p>With this setup I can see an EDR detection on the endpoint on the same timeline as that machine's system and network logs. As a next step I used this setup to test the EDR with controlled attack scenarios, which I describe in <a href="/en/writing/purple-team-sentinelone-wazuh/">a separate post</a>.</p>
       <h3>Sources</h3>
       <p><a href="https://documentation.wazuh.com/" target="_blank" rel="noopener">Wazuh documentation</a> · <a href="https://www.sentinelone.com/" target="_blank" rel="noopener">SentinelOne</a></p>
     </div>
+    <section class="post__more" aria-labelledby="more-h"><h2 id="more-h" class="label">More writing</h2><div class="post__more-grid"><a class="post-card" href="/en/writing/purple-team-sentinelone-wazuh/"><span class="label" lang="en">Purple Team</span><strong>Purple Team Simulations with SentinelOne and Wazuh</strong><span class="post-card__arr" aria-hidden="true">→</span></a><a class="post-card" href="/en/writing/shuffle-wazuh-automated-alerting/"><span class="label" lang="en">SOAR</span><strong>Automated Alert Notifications with Shuffle and Wazuh</strong><span class="post-card__arr" aria-hidden="true">→</span></a></div></section>
     <footer class="post__foot">
       <a class="more" href="/en/#writing">← All writing</a>
     </footer>

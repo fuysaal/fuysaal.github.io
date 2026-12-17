@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <title>Shuffle ve Wazuh ile Otomatik Uyarı Bildirimi | Fatih UYSAL</title>
 <meta name="description" content="Lab ortamında Wazuh uyarılarının webhook ile Shuffle&#x27;a gönderilmesi, otomatik e-posta bildirimi ve XSS ile SSH parola denemesi senaryolarıyla test.">
 <meta name="author" content="Fatih UYSAL">
@@ -79,18 +80,20 @@
 </header>
 
 <main id="icerik" class="post">
-  <article class="wrap">
+  <article class="wrap post__grid">
     <header class="post__head">
-      <p class="label eyebrow">SOAR</p>
+      <p class="label eyebrow" lang="en">SOAR</p>
       <h1>Shuffle ve Wazuh ile Otomatik Uyarı Bildirimi</h1>
       <p class="post__sub">Yüksek seviyeli Wazuh uyarılarını Shuffle üzerinden analiste e-postayla ulaştırmak ve DFIR-IRIS'te incelemek.</p>
       <p class="post__meta label">3 dk okuma</p>
     </header>
+    <aside class="post__lab" aria-label="Lab ortamı"><p class="label eyebrow">Lab ortamı</p><dl><div><dt class="label">Sistemler</dt><dd>Ubuntu</dd><dd>Windows</dd><dd>Kali Linux</dd></div><div><dt class="label">Araçlar</dt><dd>Wazuh</dd><dd>Shuffle</dd><dd>DFIR-IRIS</dd><dd>Docker</dd><dd>DVWA</dd><dd>Python</dd></div></dl><p class="post__lab-note">Tüm testler kendi izole lab ortamımda yapıldı.</p></aside>
+    <nav class="post__toc" aria-label="İçindekiler"><details><summary class="label">İçindekiler</summary><ol><li><a href="#bilesenler">Bileşenler</a></li><li><a href="#wazuh-tan-shuffle-a">Wazuh&#x27;tan Shuffle&#x27;a</a></li><li><a href="#e-posta-bildirimi">E-posta bildirimi</a></li><li><a href="#senaryo-1-xss">Senaryo 1: XSS</a></li><li><a href="#senaryo-2-ssh-parola-denemesi">Senaryo 2: SSH parola denemesi</a></li><li><a href="#uygulamada-dikkat-edilecekler">Uygulamada dikkat edilecekler</a></li></ol></details></nav>
     <div class="post__body">
       <p>SIEM'in yüksek seviyeli bir uyarı üretmesi, birinin o uyarıyı görmesi anlamına gelmiyor. Panel açık değilse uyarı orada bekler. Bu lab çalışmasında bu boşluğu kapatmak için basit bir akış kurdum: Wazuh seviye 10 ve üzeri uyarıları webhook ile Shuffle'a gönderiyor, Shuffle da uyarının özetini e-postayla analiste iletiyor. Sonra akışı XSS ve SSH parola denemesi senaryolarıyla uçtan uca test ettim ve gelen uyarıları DFIR-IRIS'te inceledim.</p>
-      <h2>Bileşenler</h2>
+      <h2 id="bilesenler">Bileşenler</h2>
       <ul><li><b>Wazuh:</b> Resmi hazır imajdan kurulu; manager, indexer ve dashboard bir arada. Ubuntu ve Windows makinelerde Wazuh ajanı var.</li><li><b>Shuffle:</b> Ayrı bir sanal makinede Docker ile çalışıyor. Wazuh'tan gelen uyarıları bir webhook tetikleyicisiyle alıyor.</li><li><b>DFIR-IRIS:</b> Test amacıyla Shuffle ile aynı makinede, yine Docker ile. Uyarı inceleme ve vaka yönetimi için kullanıyorum.</li><li><b>Kali Linux:</b> Saldırı simülasyonları için.</li><li><b>Ubuntu:</b> SSH'si açık ve DVWA çalışan hedef makine.</li></ul>
-      <h2>Wazuh'tan Shuffle'a</h2>
+      <h2 id="wazuh-tan-shuffle-a">Wazuh'tan Shuffle'a</h2>
       <p>İlk iş Shuffle'da bir webhook oluşturmaktı. Shuffle bu webhook için bir adres veriyor. Bu adresi Wazuh sunucusundaki <code>ossec.conf</code> dosyasına bir integration bloğu olarak ekledim. Bloktaki <code>level</code> değerini 10 yaptım, böylece yalnızca seviye 10 ve üzerindeki uyarılar Shuffle'a gidiyor. Daha düşük bir eşik gelen kutusunu gereksiz bildirimlerle doldurur. Webhook kimliği bir tür parola gibi davrandığı için ekran görüntüsünde gizledim.</p>
       <figure><img src="/assets/img/yazilar/shuffle/01.webp" width="634" height="135" alt="ossec.conf içinde Shuffle integration bloğu, webhook kimliği gizlenmiş" loading="lazy" decoding="async"><figcaption>ossec.conf'taki Shuffle entegrasyonu.</figcaption></figure>
       <pre><code>&lt;integration&gt;
@@ -100,27 +103,28 @@
   &lt;alert_format&gt;json&lt;/alert_format&gt;
 &lt;/integration&gt;</code></pre>
       <p>Wazuh uyarıyı JSON olarak gönderiyor. Akışta bu JSON'dan bir analistin ilk bakışta ihtiyaç duyacağı alanları seçtim: kural açıklaması, seviye, ajan adı, tam log satırı ve zaman.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/02.webp" width="1400" height="119" alt="Shuffle workflow çıktısında Wazuh uyarısı" loading="lazy" decoding="async"><figcaption>Shuffle'a ulaşan bir Wazuh uyarısının çıktısı.</figcaption></figure>
-      <h2>E-posta bildirimi</h2>
+      <figure><img src="/assets/img/yazilar/shuffle/02.webp" srcset="/assets/img/yazilar/shuffle/02-800.webp 800w, /assets/img/yazilar/shuffle/02.webp 1400w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1400" height="119" alt="Shuffle workflow çıktısında Wazuh uyarısı" loading="lazy" decoding="async"><figcaption>Shuffle'a ulaşan bir Wazuh uyarısının çıktısı.</figcaption></figure>
+      <h2 id="e-posta-bildirimi">E-posta bildirimi</h2>
       <p>E-posta adımı için <code>smtplib</code> kullanan kısa bir Python kodu yazdım. Kod, seçtiğim alanları bir şablona yerleştirip e-postayı gönderiyor. Ekran görüntüsündeki gönderici bilgileri boş. Burada bir uyarı eklemem gerek: gerçek bir kurulumda SMTP bilgileri koda yazılmamalı. Bunun yerine bir uygulama parolası ve Shuffle'ın kimlik bilgilerini saklamak için sunduğu alanlar kullanılmalı.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/03.webp" width="1400" height="610" alt="Shuffle içinde e-posta gönderen Python kodu" loading="lazy" decoding="async"><figcaption>E-posta adımının Python kodu.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/03.webp" srcset="/assets/img/yazilar/shuffle/03-800.webp 800w, /assets/img/yazilar/shuffle/03.webp 1400w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1400" height="610" alt="Shuffle içinde e-posta gönderen Python kodu" loading="lazy" decoding="async"><figcaption>E-posta adımının Python kodu.</figcaption></figure>
       <figure><img src="/assets/img/yazilar/shuffle/04.webp" width="721" height="313" alt="Shuffle workflow: Webhook, Received Wazuh ve Mail Sender adımları" loading="lazy" decoding="async"><figcaption>Akışın son hâli: webhook, uyarıyı ayrıştırma ve e-posta.</figcaption></figure>
-      <h2>Senaryo 1: XSS</h2>
+      <h2 id="senaryo-1-xss">Senaryo 1: XSS</h2>
       <p>İlk testte DVWA'nın reflected XSS sayfasına script içeren bir istek gönderdim. Wazuh 31106 numaralı "A web attack returned code 200" uyarısını üretti. Suricata da ağ tarafında URI'de script etiketi gördüğü için ayrı bir uyarı verdi.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/05.webp" width="880" height="103" alt="XSS için Wazuh 31106 ve Suricata uyarıları" loading="lazy" decoding="async"><figcaption>XSS isteğinin Wazuh ve Suricata uyarıları.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/05.webp" srcset="/assets/img/yazilar/shuffle/05-800.webp 800w, /assets/img/yazilar/shuffle/05.webp 880w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="880" height="103" alt="XSS için Wazuh 31106 ve Suricata uyarıları" loading="lazy" decoding="async"><figcaption>XSS isteğinin Wazuh ve Suricata uyarıları.</figcaption></figure>
       <p>Uyarı seviye eşiğini geçtiği için Shuffle'a gitti ve e-posta geldi. Alıcı adresi görselde görünmüyor.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/06.webp" width="1000" height="610" alt="Shuffle&#x27;ın gönderdiği XSS uyarı e-postası" loading="lazy" decoding="async"><figcaption>Otomatik gelen XSS bildirimi.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/06.webp" srcset="/assets/img/yazilar/shuffle/06-800.webp 800w, /assets/img/yazilar/shuffle/06.webp 1000w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1000" height="610" alt="Shuffle&#x27;ın gönderdiği XSS uyarı e-postası" loading="lazy" decoding="async"><figcaption>Otomatik gelen XSS bildirimi.</figcaption></figure>
       <p>E-postadaki bilgilerle IRIS'e geçip uyarının tam logunu ve MITRE eşlemesini inceledim. Burada dikkat edilmesi gereken nokta, 200 kodunun yalnızca isteğin sunucu tarafından işlendiğini göstermesi. Script'in bir tarayıcıda gerçekten çalıştığını tek başına kanıtlamıyor.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/07.webp" width="1050" height="390" alt="DFIR-IRIS&#x27;te web attack returned code 200 uyarısı" loading="lazy" decoding="async"><figcaption>XSS uyarısı IRIS'te.</figcaption></figure>
-      <h2>Senaryo 2: SSH parola denemesi</h2>
+      <figure><img src="/assets/img/yazilar/shuffle/07.webp" srcset="/assets/img/yazilar/shuffle/07-800.webp 800w, /assets/img/yazilar/shuffle/07.webp 1050w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1050" height="390" alt="DFIR-IRIS&#x27;te web attack returned code 200 uyarısı" loading="lazy" decoding="async"><figcaption>XSS uyarısı IRIS'te.</figcaption></figure>
+      <h2 id="senaryo-2-ssh-parola-denemesi">Senaryo 2: SSH parola denemesi</h2>
       <p>İkinci testte SSH'ye çok sayıda hatalı parola girdim. Wazuh her tekil başarısız giriş için 5760 üretti. Denemeler eşiği aşınca seviye 10'daki 5763 brute force uyarısı geldi. Eşik sayesinde e-posta yalnızca 5763 için gönderildi, tek tek başarısız girişler gelen kutusuna düşmedi.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/08.webp" width="886" height="232" alt="sshd authentication failed ve brute force uyarıları" loading="lazy" decoding="async"><figcaption>Tekil başarısız girişler, 5760, ve brute force uyarısı, 5763.</figcaption></figure>
-      <figure><img src="/assets/img/yazilar/shuffle/09.webp" width="1000" height="597" alt="Shuffle&#x27;ın gönderdiği SSH brute force e-postası" loading="lazy" decoding="async"><figcaption>SSH brute force bildirimi.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/08.webp" srcset="/assets/img/yazilar/shuffle/08-800.webp 800w, /assets/img/yazilar/shuffle/08.webp 886w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="886" height="232" alt="sshd authentication failed ve brute force uyarıları" loading="lazy" decoding="async"><figcaption>Tekil başarısız girişler, 5760, ve brute force uyarısı, 5763.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/shuffle/09.webp" srcset="/assets/img/yazilar/shuffle/09-800.webp 800w, /assets/img/yazilar/shuffle/09.webp 1000w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1000" height="597" alt="Shuffle&#x27;ın gönderdiği SSH brute force e-postası" loading="lazy" decoding="async"><figcaption>SSH brute force bildirimi.</figcaption></figure>
       <p>Bu senaryoda dürüst olmam gereken bir ayrıntı var. E-postadaki ve IRIS'teki örnek logda kaynak adres <code>127.0.0.1</code> görünüyor. Yani bu kayıt Kali'den değil, makinenin kendi üzerinden yaptığım bir denemeye ait. Akışın çalıştığını gösteriyor, ama kaynak IP üzerinden yorum yaparken bunu bilmek gerekiyor.</p>
-      <figure><img src="/assets/img/yazilar/shuffle/10.webp" width="1050" height="314" alt="DFIR-IRIS&#x27;te sshd brute force uyarısı" loading="lazy" decoding="async"><figcaption>SSH brute force uyarısı IRIS'te.</figcaption></figure>
-      <h2>Bu çalışmadan öğrendiklerim</h2>
-      <ul><li>Webhook ile SIEM'den otomasyon aracına veri aktarmanın asıl işi, gelen veriden doğru alanları seçmek.</li><li>Bildirim eşiği kritik bir karar. Düşük eşik e-posta yağmuruna, yüksek eşik kaçan uyarılara yol açıyor.</li><li>Webhook kimliği ve SMTP parolası gibi gizli bilgiler ne koda ne de ekran görüntülerine girmeli.</li><li>Otomatik bildirim analizin yerini tutmuyor, yalnızca uyarının analiste ulaşma süresini kısaltıyor.</li></ul>
+      <figure><img src="/assets/img/yazilar/shuffle/10.webp" srcset="/assets/img/yazilar/shuffle/10-800.webp 800w, /assets/img/yazilar/shuffle/10.webp 1050w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1050" height="314" alt="DFIR-IRIS&#x27;te sshd brute force uyarısı" loading="lazy" decoding="async"><figcaption>SSH brute force uyarısı IRIS'te.</figcaption></figure>
+      <h2 id="uygulamada-dikkat-edilecekler">Uygulamada dikkat edilecekler</h2>
+      <ul><li>Webhook ile gelen veride asıl iş, bildirime girecek doğru alanları seçmek.</li><li>Bildirim eşiği önemli bir karar. Düşük eşik gelen kutusunu dolduruyor, yüksek eşik uyarı kaçırıyor.</li><li>Webhook kimliği ve SMTP parolası gibi gizli bilgiler ne koda ne de ekran görüntülerine girmeli.</li><li>Otomatik bildirim analizin yerini tutmuyor. Yalnızca uyarının analiste ulaşma süresini kısaltıyor.</li></ul>
     </div>
+    <section class="post__more" aria-labelledby="more-h"><h2 id="more-h" class="label">Diğer yazılar</h2><div class="post__more-grid"><a class="post-card" href="/yazilar/dfir-iris-wazuh-olay-analizi/"><span class="label" lang="en">DFIR</span><strong>DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi</strong><span class="post-card__arr" aria-hidden="true">→</span></a><a class="post-card" href="/yazilar/wazuh-suricata-sysmon-izleme/"><span class="label" lang="en">SIEM · IDS</span><strong>Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme</strong><span class="post-card__arr" aria-hidden="true">→</span></a></div></section>
     <footer class="post__foot">
       <a class="more" href="/#yazilar">← Tüm yazılar</a>
     </footer>

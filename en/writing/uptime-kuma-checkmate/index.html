@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <title>Service Monitoring with Uptime Kuma and Checkmate | Fatih UYSAL</title>
 <meta name="description" content="Deploying Uptime Kuma and Checkmate with Docker in a lab, monitoring checks for a Wazuh server, a status page and a comparison of the two tools.">
 <meta name="author" content="Fatih UYSAL">
@@ -79,16 +80,18 @@
 </header>
 
 <main id="icerik" class="post">
-  <article class="wrap">
+  <article class="wrap post__grid">
     <header class="post__head">
-      <p class="label eyebrow">Monitoring</p>
+      <p class="label eyebrow" lang="en">Monitoring</p>
       <h1>Service Monitoring with Uptime Kuma and Checkmate</h1>
       <p class="post__sub">Deploying two open-source monitoring tools on Docker, monitoring lab services and comparing them.</p>
       <p class="post__meta label">3 min read</p>
     </header>
+    <aside class="post__lab" aria-label="Lab setup"><p class="label eyebrow">Lab setup</p><dl><div><dt class="label">Systems</dt><dd>Docker</dd><dd>Docker Compose</dd></div><div><dt class="label">Tools</dt><dd>Uptime Kuma</dd><dd>Checkmate</dd></div></dl><p class="post__lab-note">All tests were run in my own isolated lab.</p></aside>
+    <nav class="post__toc" aria-label="Contents"><details><summary class="label">Contents</summary><ol><li><a href="#1-uptime-kuma">1. Uptime Kuma</a></li><li><a href="#2-checkmate">2. Checkmate</a></li><li><a href="#3-status-page">3. Status page</a></li><li><a href="#which-one-do-i-use">Which one do I use?</a></li></ol></details></nav>
     <div class="post__body">
       <p>My lab has a SIEM server, a few agents and services I bring up for experiments. Having them installed is not enough. When the system that collects the alerts goes down itself, something separate has to tell me. To close that gap I set up two open-source monitoring tools, <a href="https://uptimekuma.org/" target="_blank" rel="noopener">Uptime Kuma</a> and <a href="https://checkmate.so/" target="_blank" rel="noopener">Checkmate</a>, on Docker and tried them side by side.</p>
-      <h2>1. Uptime Kuma</h2>
+      <h2 id="1-uptime-kuma">1. Uptime Kuma</h2>
       <p>Uptime Kuma is more than a ping tool. It offers different check types such as HTTP, TCP port, DNS and databases. A host answering ping does not mean the application works. The machine can be up while the web service has crashed. Checking each service over its own protocol gives a more honest result.</p>
       <h3>Docker deployment and persistent data</h3>
       <p>I installed it with the one-line command from the official docs. The most important part of the command is the <code>-v</code> parameter:</p>
@@ -96,8 +99,8 @@
       <p>Containers are ephemeral. When you remove a container and recreate it from a newer image, whatever was inside is gone. With <code>-v uptime-kuma:/app/data</code> I mounted <code>/app/data</code>, where Uptime Kuma keeps its settings and monitoring history, on a persistent Docker volume. When I update the image, the checks and history stay as they were. <code>--restart=always</code> brings the tool back up on its own after a reboot. A monitoring tool that is down cannot monitor anything.</p>
       <h3>Checks I configured</h3>
       <p>After opening the interface at <code>http://localhost:3001</code> and creating the admin account, I started with the Wazuh server. I added a TCP check on port 22 for SSH and an HTTP check for the Wazuh Dashboard. Keeping them separate lets me tell failures apart. If SSH is up but the dashboard is down, the problem is in the Wazuh services, not the machine. I also added ping checks for a few services. When any of them goes down, it shows on the panel right away.</p>
-      <figure><img src="/assets/img/yazilar/uptime-kuma/02.webp" width="1024" height="507" alt="Uptime Kuma dashboard" loading="lazy" decoding="async"><figcaption>Services monitored in Uptime Kuma.</figcaption></figure>
-      <h2>2. Checkmate</h2>
+      <figure><img src="/assets/img/yazilar/uptime-kuma/02.webp" srcset="/assets/img/yazilar/uptime-kuma/02-800.webp 800w, /assets/img/yazilar/uptime-kuma/02.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="507" alt="Uptime Kuma dashboard" loading="lazy" decoding="async"><figcaption>Services monitored in Uptime Kuma.</figcaption></figure>
+      <h2 id="2-checkmate">2. Checkmate</h2>
       <p>Checkmate is an open-source uptime and infrastructure monitoring tool developed by Bluewave Labs. Its interface is simpler, and it has a module that measures page performance. I wanted to monitor the same services with it and compare the two.</p>
       <h3>Installation</h3>
       <p>Checkmate is not a single container; it is made of several services such as the client, the server and a database. So I installed it with the <a href="https://github.com/bluewave-labs/Checkmate/tree/develop/docker" target="_blank" rel="noopener">Docker Compose files</a> from the official repository and started the services in the background from that directory:</p>
@@ -105,17 +108,18 @@
       <p>I then opened the interface at <code>http://localhost:52345</code> and created the admin account.</p>
       <h3>Checks I configured</h3>
       <p>Besides HTTP, ping and port checks, I tried Checkmate's game server and WebSocket checks. I monitored the Wazuh server's SSH service and dashboard here as well. That way I verified the health of the same services from two separate tools.</p>
-      <figure><img src="/assets/img/yazilar/uptime-kuma/03.webp" width="1024" height="502" alt="Monitored services in Checkmate" loading="lazy" decoding="async"><figcaption>Services monitored in Checkmate.</figcaption></figure>
+      <figure><img src="/assets/img/yazilar/uptime-kuma/03.webp" srcset="/assets/img/yazilar/uptime-kuma/03-800.webp 800w, /assets/img/yazilar/uptime-kuma/03.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="502" alt="Monitored services in Checkmate" loading="lazy" decoding="async"><figcaption>Services monitored in Checkmate.</figcaption></figure>
       <p>I also used Checkmate's PageSpeed module. Using Google PageSpeed, it regularly measures not only whether my website is up but also its performance and accessibility scores. It is handy for seeing the difference between a page that loads and a page that loads well.</p>
-      <figure><img src="/assets/img/yazilar/uptime-kuma/04.webp" width="1024" height="506" alt="Checkmate PageSpeed view" loading="lazy" decoding="async"><figcaption>Checkmate PageSpeed results.</figcaption></figure>
-      <h2>3. Status page</h2>
+      <figure><img src="/assets/img/yazilar/uptime-kuma/04.webp" srcset="/assets/img/yazilar/uptime-kuma/04-800.webp 800w, /assets/img/yazilar/uptime-kuma/04.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="506" alt="Checkmate PageSpeed view" loading="lazy" decoding="async"><figcaption>Checkmate PageSpeed results.</figcaption></figure>
+      <h2 id="3-status-page">3. Status page</h2>
       <p>Once the checks were in place I built a public status page that shows the current state of every service on one page.</p>
-      <figure><img src="/assets/img/yazilar/uptime-kuma/05.webp" width="1024" height="397" alt="Status page for the services" loading="lazy" decoding="async"><figcaption>The status page for my lab services.</figcaption></figure>
-      <h2>Which one do I use?</h2>
+      <figure><img src="/assets/img/yazilar/uptime-kuma/05.webp" srcset="/assets/img/yazilar/uptime-kuma/05-800.webp 800w, /assets/img/yazilar/uptime-kuma/05.webp 1024w" sizes="(min-width: 840px) 760px, calc(100vw - 40px)" width="1024" height="397" alt="Status page for the services" loading="lazy" decoding="async"><figcaption>The status page for my lab services.</figcaption></figure>
+      <h2 id="which-one-do-i-use">Which one do I use?</h2>
       <p>Both do the job, but for my use Uptime Kuma turned out to be more flexible. It has more check types, including DNS, databases and Steam game servers. Its interface is fast, and it supports many notification channels such as Telegram, Discord and WhatsApp. Checkmate's simple interface and PageSpeed module are a nice plus for tracking website performance.</p>
       <h3>Sources</h3>
       <p><a href="https://uptimekuma.org/" target="_blank" rel="noopener">Uptime Kuma</a> · <a href="https://checkmate.so/" target="_blank" rel="noopener">Checkmate</a> · <a href="https://github.com/bluewave-labs/Checkmate" target="_blank" rel="noopener">Checkmate on GitHub</a></p>
     </div>
+    <section class="post__more" aria-labelledby="more-h"><h2 id="more-h" class="label">More writing</h2><div class="post__more-grid"><a class="post-card" href="/en/writing/wazuh-sentinelone-api-integration/"><span class="label" lang="en">SIEM · EDR</span><strong>Installing Wazuh and Integrating the SentinelOne API</strong><span class="post-card__arr" aria-hidden="true">→</span></a><a class="post-card" href="/en/writing/splunk-ubuntu-alert-scenarios/"><span class="label" lang="en">Splunk</span><strong>Alert Scenarios on an Ubuntu Server with Splunk</strong><span class="post-card__arr" aria-hidden="true">→</span></a></div></section>
     <footer class="post__foot">
       <a class="more" href="/en/#writing">← All writing</a>
     </footer>

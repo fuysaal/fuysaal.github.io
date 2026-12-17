@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <title>Fatih UYSAL | Güvenlik Araştırmacısı ve Analisti</title>
 <meta name="description" content="Fatih UYSAL, güvenlik araştırmacısı ve analisti. Threat hunting, log ve telemetri analizi, saldırı tekniklerinin tespiti, web ve API güvenliği, local LLM'ler. Deneyim, yetkinlikler, lab projeleri ve teknik yazılar.">
 <meta name="author" content="Fatih UYSAL">
@@ -54,16 +55,25 @@
       "name": "Fatih UYSAL | Güvenlik Araştırmacısı ve Analisti",
       "inLanguage": "tr",
       "dateModified": "2026-12-07",
-      "isPartOf": { "@id": "https://fatihuysal.com/#website" },
-      "mainEntity": { "@id": "https://fatihuysal.com/#person" }
+      "isPartOf": {
+        "@id": "https://fatihuysal.com/#website"
+      },
+      "mainEntity": {
+        "@id": "https://fatihuysal.com/#person"
+      }
     },
     {
       "@type": "WebSite",
       "@id": "https://fatihuysal.com/#website",
       "url": "https://fatihuysal.com/",
       "name": "Fatih UYSAL",
-      "inLanguage": ["tr", "en"],
-      "publisher": { "@id": "https://fatihuysal.com/#person" }
+      "inLanguage": [
+        "tr",
+        "en"
+      ],
+      "publisher": {
+        "@id": "https://fatihuysal.com/#person"
+      }
     },
     {
       "@type": "Person",
@@ -73,25 +83,93 @@
       "url": "https://fatihuysal.com/",
       "jobTitle": "Güvenlik Araştırmacısı ve Analisti",
       "description": "Saldırı tekniklerini tespit ve analiz tarafından inceleyen güvenlik araştırmacısı ve analisti. SIEM ve EDR/XDR alarm analizi, threat hunting, incident response, digital risk protection, web uygulama ve API güvenliği.",
-      "worksFor": { "@type": "Organization", "name": "ZeroFense" },
+      "worksFor": {
+        "@type": "Organization",
+        "name": "ZeroFense"
+      },
       "hasOccupation": {
         "@type": "Occupation",
         "name": "SOC Analyst",
         "occupationalCategory": "15-1212.00",
         "skills": "Alert Triage, Log Analysis, Threat Hunting, Incident Response, PowerShell Script Analysis, Phishing Triage, SIEM, EDR, XDR, Digital Risk Protection, Web Application Security, API Security"
       },
-      "address": { "@type": "PostalAddress", "addressLocality": "Bursa", "addressCountry": "TR" },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Bursa",
+        "addressCountry": "TR"
+      },
       "alumniOf": [
-        { "@type": "CollegeOrUniversity", "name": "Anadolu Üniversitesi" },
-        { "@type": "CollegeOrUniversity", "name": "Kütahya Dumlupınar Üniversitesi" }
+        {
+          "@type": "CollegeOrUniversity",
+          "name": "Anadolu Üniversitesi"
+        },
+        {
+          "@type": "CollegeOrUniversity",
+          "name": "Kütahya Dumlupınar Üniversitesi"
+        }
       ],
-      "knowsLanguage": ["tr", "en"],
-      "knowsAbout": ["Security Operations", "SOC", "SIEM", "EDR", "XDR", "Alert Triage", "Log Analysis", "Threat Hunting", "Incident Response", "PowerShell Script Analysis", "Phishing Triage", "Playbook Development", "Cyber Threat Intelligence", "Digital Risk Protection", "MITRE ATT&CK", "Wazuh", "IBM QRadar", "Splunk", "SentinelOne", "DFIR-IRIS", "Web Application Security", "API Security", "OWASP Top 10", "Bug Bounty", "Purple Team", "Detection Validation", "GraphQL Security", "JWT", "Large Language Models", "Local LLM", "Linux", "Nmap", "Metasploit", "Virtualization"],
+      "knowsLanguage": [
+        "tr",
+        "en"
+      ],
+      "knowsAbout": [
+        "Security Operations",
+        "SOC",
+        "SIEM",
+        "EDR",
+        "XDR",
+        "Alert Triage",
+        "Log Analysis",
+        "Threat Hunting",
+        "Incident Response",
+        "PowerShell Script Analysis",
+        "Phishing Triage",
+        "Playbook Development",
+        "Cyber Threat Intelligence",
+        "Digital Risk Protection",
+        "MITRE ATT&CK",
+        "Wazuh",
+        "IBM QRadar",
+        "Splunk",
+        "SentinelOne",
+        "DFIR-IRIS",
+        "Web Application Security",
+        "API Security",
+        "OWASP Top 10",
+        "Bug Bounty",
+        "Purple Team",
+        "Detection Validation",
+        "GraphQL Security",
+        "JWT",
+        "Large Language Models",
+        "Local LLM",
+        "Linux",
+        "Nmap",
+        "Metasploit",
+        "Virtualization"
+      ],
       "sameAs": [
         "https://www.linkedin.com/in/fuysaal/",
         "https://github.com/fuysaal",
         "https://siberhavadis.com/author/fatih-uysal/"
       ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Fuyplex",
+      "description": "Windows, Linux ve macOS için ücretsiz, açık kaynak SSH ve SFTP istemcisi ve terminal. macOS sürümü deneysel.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows, Linux, macOS",
+      "url": "https://github.com/fuysaal/fuyplex",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@id": "https://fatihuysal.com/#person"
+      }
     }
   ]
 }
@@ -288,7 +366,7 @@
       </div>
       <div class="cards">
         <article class="card" data-reveal>
-          <p class="label">SIEM · SOAR · DFIR</p>
+          <p class="label" lang="en">SIEM · SOAR · DFIR</p>
           <h3>Wazuh, Shuffle ve DFIR-IRIS ile bildirim ve olay analizi</h3>
           <p>Wazuh'un yüksek seviyeli alarmları webhook ile Shuffle'a gönderilip analiste e-postayla bildirildi. Çok aşamalı bir saldırı denemesinin alarmları DFIR-IRIS'te tek vaka altında incelendi.</p>
           <div class="card__links">
@@ -297,7 +375,7 @@
           </div>
         </article>
         <article class="card" data-reveal style="--d:.08s">
-          <p class="label">EDR · SIEM</p>
+          <p class="label" lang="en">EDR · SIEM</p>
           <h3>SentinelOne ve Wazuh API entegrasyonu</h3>
           <p>SentinelOne verileri bir Python script ile API üzerinden Wazuh'a aktarıldı, EDR ve SIEM verisi tek noktada toplandı.</p>
           <div class="card__links"><a class="pill" href="/yazilar/wazuh-sentinelone-api-entegrasyonu/">Yazıyı oku <span class="arr">→</span></a></div>
@@ -309,13 +387,13 @@
           <div class="card__links"><a class="pill" href="/yazilar/purple-team-sentinelone-wazuh/">Yazıyı oku <span class="arr">→</span></a></div>
         </article>
         <article class="card" data-reveal style="--d:.08s">
-          <p class="label">SIEM</p>
+          <p class="label" lang="en">SIEM</p>
           <h3>Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows izleme</h3>
           <p>Ubuntu tarafında Suricata, Windows tarafında Sysmon ile Wazuh'a log toplandı. Web saldırıları, parola denemeleri, RDP ve hesap olaylarının hangi alarmları ürettiği incelendi.</p>
           <div class="card__links"><a class="pill" href="/yazilar/wazuh-suricata-sysmon-izleme/">Yazıyı oku <span class="arr">→</span></a></div>
         </article>
         <article class="card" data-reveal>
-          <p class="label">SIEM · Log Analysis</p>
+          <p class="label" lang="en">SIEM · Log Analysis</p>
           <h3>Splunk ile güvenlik izleme ve QRadar karşılaştırması</h3>
           <p>Splunk'a log toplanarak güvenlik olaylarına yönelik aramalar yazıldı. IBM QRadar ve Splunk teknik açıdan karşılaştırıldı.</p>
           <div class="card__links">
@@ -329,7 +407,7 @@
           <p>Exploitation, lateral movement ve privilege escalation senaryolarını kendi kurduğum izole lab ortamlarında denedim. Her senaryodan sonra aynı olayı Blue Team gözüyle inceleyip bıraktığı log ve alarm izlerini çıkardım.</p>
         </article>
         <article class="card" data-reveal>
-          <p class="label">Monitoring</p>
+          <p class="label" lang="en">Monitoring</p>
           <h3>Uptime Kuma ve Checkmate ile servis izleme</h3>
           <p>Sistem ve servislerin erişilebilirliğini izlemek için Uptime Kuma ve Checkmate kuruldu, servis durumları ve kesintiler takip edildi.</p>
           <div class="card__links"><a class="pill" href="/yazilar/uptime-kuma-checkmate/">Yazıyı oku <span class="arr">→</span></a></div>
@@ -338,22 +416,48 @@
     </div>
   </section>
 
+  <section class="section section--line" id="acik-kaynak" aria-labelledby="h-acik-kaynak">
+    <div class="wrap">
+      <div class="split">
+        <div class="split__head" data-reveal>
+          <p class="label">05</p>
+          <h2 id="h-acik-kaynak">Açık kaynak</h2>
+        </div>
+        <p class="intro" data-reveal>Kendi kullanımım için geliştirip açık kaynak olarak yayımladığım bir araç.</p>
+      </div>
+      <article class="oss" data-reveal>
+        <div class="oss__text">
+          <p class="label" lang="en">SSH · SFTP · Terminal</p>
+          <h3>Fuyplex</h3>
+          <p>Windows, Linux ve macOS için ücretsiz bir SSH ve SFTP istemcisi ve terminal. Hesap gerektirmez, telemetri göndermez ve hiçbir veriyi dışarı göndermez. macOS sürümü şimdilik deneysel.</p>
+          <ul class="oss__feats"><li>SSH, SFTP, Telnet, seri port ve RDP bağlantıları</li><li>Port yönlendirme ve jump host desteği</li><li>Host ve SSH anahtarı yönetimi</li><li>asciinema formatında oturum kaydı</li></ul>
+          <p class="oss__meta label" lang="en"><span>Windows · Linux · macOS</span><span>Electron · Apache-2.0</span></p>
+          <div class="card__links">
+            <a class="pill" href="https://github.com/fuysaal/fuyplex" target="_blank" rel="noopener">GitHub'da incele <span class="arr">↗</span></a>
+            <a class="pill pill--ghost" href="https://github.com/fuysaal/fuyplex/releases/latest" target="_blank" rel="noopener">Son sürümü indir <span class="arr">↗</span></a>
+          </div>
+        </div>
+        <figure class="oss__shot"><img src="/assets/img/fuyplex.webp" srcset="/assets/img/fuyplex-600.webp 600w, /assets/img/fuyplex.webp 1110w" sizes="(min-width: 961px) 560px, calc(100vw - 40px)" width="1110" height="675" alt="Fuyplex arayüzü: solda gruplanmış host listesi, sağda bölünmüş iki terminal paneli." loading="lazy" decoding="async"></figure>
+      </article>
+    </div>
+  </section>
+
   <section class="section section--line" id="yazilar" aria-labelledby="h-yazilar">
     <div class="wrap split">
       <div class="split__head" data-reveal>
-        <p class="label">05</p>
+        <p class="label">06</p>
         <h2 id="h-yazilar">Yazılar</h2>
         <p>Lab çalışmaları bu sitede, Siber Havadis'te güvenlik ürünleri ve teknolojileri üzerine tanıtım yazıları.</p>
       </div>
       <div>
         <div class="links-list" data-reveal>
           <a href="/yazilar/purple-team-sentinelone-wazuh/"><span><b>SentinelOne ve Wazuh ile Purple Team Simülasyonları</b><small>Purple Team</small></span><span class="arr">→</span></a>
-          <a href="/yazilar/wazuh-sentinelone-api-entegrasyonu/"><span><b>Wazuh Kurulumu ve SentinelOne API Entegrasyonu</b><small>SIEM · EDR</small></span><span class="arr">→</span></a>
-          <a href="/yazilar/uptime-kuma-checkmate/"><span><b>Uptime Kuma ve Checkmate ile Servis İzleme</b><small>Monitoring</small></span><span class="arr">→</span></a>
+          <a href="/yazilar/wazuh-sentinelone-api-entegrasyonu/"><span><b>Wazuh Kurulumu ve SentinelOne API Entegrasyonu</b><small lang="en">SIEM · EDR</small></span><span class="arr">→</span></a>
+          <a href="/yazilar/uptime-kuma-checkmate/"><span><b>Uptime Kuma ve Checkmate ile Servis İzleme</b><small lang="en">Monitoring</small></span><span class="arr">→</span></a>
           <a href="/yazilar/splunk-ubuntu-alarm-senaryolari/"><span><b>Splunk ile Ubuntu Sunucuda Alarm Senaryoları</b><small>Splunk</small></span><span class="arr">→</span></a>
           <a href="/yazilar/shuffle-wazuh-otomatik-bildirim/"><span><b>Shuffle ve Wazuh ile Otomatik Uyarı Bildirimi</b><small>SOAR</small></span><span class="arr">→</span></a>
-          <a href="/yazilar/dfir-iris-wazuh-olay-analizi/"><span><b>DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi</b><small>DFIR</small></span><span class="arr">→</span></a>
-          <a href="/yazilar/wazuh-suricata-sysmon-izleme/"><span><b>Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme</b><small>SIEM · IDS</small></span><span class="arr">→</span></a>
+          <a href="/yazilar/dfir-iris-wazuh-olay-analizi/"><span><b>DFIR-IRIS ve Wazuh ile Çok Aşamalı Saldırı Denemesi Analizi</b><small lang="en">DFIR</small></span><span class="arr">→</span></a>
+          <a href="/yazilar/wazuh-suricata-sysmon-izleme/"><span><b>Wazuh, Suricata ve Sysmon ile Ubuntu ve Windows İzleme</b><small lang="en">SIEM · IDS</small></span><span class="arr">→</span></a>
         </div>
 
         <p class="label sub-head" data-reveal>Siber Havadis</p>
@@ -370,7 +474,7 @@
   <section class="section section--line" id="egitim" aria-labelledby="h-egitim">
     <div class="wrap split">
       <div class="split__head" data-reveal>
-        <p class="label">06</p>
+        <p class="label">07</p>
         <h2 id="h-egitim">Eğitim ve mesleki gelişim</h2>
       </div>
       <div>
@@ -395,11 +499,11 @@
   <section class="section section--line contact" id="iletisim" aria-labelledby="h-iletisim">
     <div class="wrap split">
       <div class="split__head" data-reveal>
-        <p class="label">07</p>
+        <p class="label">08</p>
         <h2 id="h-iletisim">İletişim</h2>
       </div>
       <div class="contact__btns" data-reveal>
-        <a class="btn btn--solid" href="mailto:fuysaal@proton.me">fuysaal@proton.me <span class="arr">→</span></a>
+        <a class="btn btn--solid" href="mailto:fuysaal@proton.me">E-posta gönder <span class="arr">→</span></a>
         <a class="btn btn--ghost" href="https://www.linkedin.com/in/fuysaal/" target="_blank" rel="me noopener">LinkedIn <span class="arr">↗</span></a>
         <a class="btn btn--ghost" href="https://github.com/fuysaal" target="_blank" rel="me noopener">GitHub <span class="arr">↗</span></a>
       </div>

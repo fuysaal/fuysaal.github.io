@@ -105,6 +105,7 @@ ul, ol, dl, dd { margin: 0; padding: 0; list-style: none; }
 .stat { padding: 34px 0; }
 .stat:nth-child(even) { padding-left: 32px; border-left: 1px solid var(--line); }
 .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+.stat:nth-child(odd):last-child { grid-column: 1 / -1; }
 .stat b { display: block; font-size: clamp(1.9rem, 3vw, 2.4rem); font-weight: 600; letter-spacing: -.035em; line-height: 1; }
 .stat > span { display: block; margin-top: 12px; font-size: 14px; color: var(--muted); }
 

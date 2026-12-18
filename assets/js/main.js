@@ -42,6 +42,7 @@
     const line = innerHeight * 0.3;
     let current = null;
     targets.forEach((t) => { if (t.getBoundingClientRect().top <= line) current = t; });
+    if (targets.length && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = targets[targets.length - 1];
     links.forEach((a) => a.classList.toggle("is-active", !!current && a.getAttribute("href") === "#" + current.id));
   };
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });

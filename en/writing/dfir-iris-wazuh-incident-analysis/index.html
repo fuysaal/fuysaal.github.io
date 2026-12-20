@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <title>Analysing a Multi-Stage Attack Attempt with DFIR-IRIS and Wazuh | Fatih UYSAL</title>
 <meta name="description" content="Tracking and analysing a port scan, directory scan, FTP/SSH password guessing and SQL injection attempts in a lab with Wazuh and DFIR-IRIS.">
 <meta name="author" content="Fatih UYSAL">
@@ -135,5 +135,6 @@
     </nav>
   </div>
 </footer>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "fca1adc6ec624e6d812b39c40f707606"}'></script>
 </body>
 </html>
